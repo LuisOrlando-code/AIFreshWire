@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: #050608;
+  --color-background-secondary: #0A0D10;
+  
+  --color-surface: rgba(17, 24, 29, 0.72);
+  --color-surface-elevated: rgba(24, 34, 42, 0.82);
+  
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-signal: rgba(0, 229, 255, 0.38);
+  
+  --color-foreground: #F8FAFC;
+  --color-foreground-secondary: #A8B3C2;
+  --color-foreground-muted: #667085;
+  
+  --color-signal-cyan: #00E5FF;
+  --color-signal-cyan-soft: #66F0FF;
+  --color-signal-amber: #F59E0B;
+  --color-signal-red: #EF4444;
+  --color-signal-green: #10B981;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .glass-panel {
+    background-color: var(--color-surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border-subtle);
+  }
+  
+  .glass-panel-elevated {
+    background-color: var(--color-surface-elevated);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.5);
+  }
+  
+  .glow-cyan {
+    box-shadow: 0 0 12px 0 var(--color-border-signal);
+  }
+
+  .text-glow {
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  @keyframes ticker {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
+  .animate-ticker {
+    animation: ticker 30s linear infinite;
+  }
 }

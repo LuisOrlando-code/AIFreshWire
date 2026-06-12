@@ -1,0 +1,504 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import {
+  ArrowRight,
+  ExternalLink,
+  Info,
+  Layers3,
+  Loader2,
+  Radio,
+  ScanLine,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react"
+
+import { fetchMoreArticles } from "@/lib/public/actions"
+
+import { ScoreBadge } from "@/components/cards/ScoreBadge"
+import { VerificationBadge } from "@/components/cards/VerificationBadge"
+import { isRenderableArticle } from "@/lib/signal/sourceEvidence"
+import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
+import { cn } from "@/lib/utils"
+
+const CATEGORIES: { label: string; value: AiNewsCategory | "all" }[] = [
+  { label: "All AI News", value: "all" },
+  { label: "Models", value: "models" },
+  { label: "Companies", value: "companies" },
+  { label: "Research", value: "research" },
+  { label: "Tools", value: "tools" },
+  { label: "Policy", value: "policy" },
+  { label: "Funding", value: "funding" },
+]
+
+type LatestAiFeedProps = {
+  articles: AiNewsArticle[]
+  lockedCategory?: AiNewsCategory
+  heading?: string
+}
+
+function formatFeedTime(value: string) {
+  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+}
+
+function getArticleSummary(article: AiNewsArticle) {
+  return article.dek || article.summary || article.whyItMatters?.[0] || "Source-backed AI development tracked by AIFreshWire."
+}
+
+function getUniqueSourceCount(articles: AiNewsArticle[]) {
+  return new Set(articles.map((article) => article.sourceName).filter(Boolean)).size
+}
+
+function getAverageConfidence(articles: AiNewsArticle[]) {
+  if (articles.length === 0) return 0
+  const total = articles.reduce((sum, article) => sum + article.confidenceScore, 0)
+  return Math.round(total / articles.length)
+}
+
+function getTopTags(articles: AiNewsArticle[]) {
+  const counts = new Map<string, number>()
+
+  articles.forEach((article) => {
+    article.signalTags?.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1))
+    article.relatedCompanies?.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1))
+    article.relatedModels?.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1))
+  })
+
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([tag]) => tag)
+}
+
+function getLeadCandidate(articles: AiNewsArticle[]) {
+  const trusted = articles.filter((article) => {
+    const isStrongStatus = article.verificationStatus === "verified" || article.verificationStatus === "corroborated"
+    return article.confidenceScore >= 75 || isStrongStatus
+  })
+
+  const candidates = trusted.length > 0 ? trusted : articles
+
+  return [...candidates].sort((a, b) => {
+    const statusBoost = (article: AiNewsArticle) =>
+      article.verificationStatus === "verified" ? 18 : article.verificationStatus === "corroborated" ? 12 : 0
+    const scoreA = a.confidenceScore * 1.4 + a.signalScore + statusBoost(a)
+    const scoreB = b.confidenceScore * 1.4 + b.signalScore + statusBoost(b)
+    return scoreB - scoreA
+  })[0]
+}
+
+export function LatestAiFeed({ articles: initialArticles, lockedCategory, heading = "Latest AI Feed" }: LatestAiFeedProps) {
+  const [activeCategory, setActiveCategory] = React.useState<AiNewsCategory | "all">(lockedCategory || "all")
+  const [articles, setArticles] = React.useState<AiNewsArticle[]>(initialArticles)
+  const [lastPublishedAt, setLastPublishedAt] = React.useState<string | null>(
+    initialArticles.length > 0 ? initialArticles[initialArticles.length - 1].publishedAt : null
+  )
+  const [isLoadingMore, setIsLoadingMore] = React.useState(false)
+  const [hasMore, setHasMore] = React.useState(true)
+
+  const handleCategoryChange = async (cat: AiNewsCategory | "all") => {
+    setActiveCategory(cat)
+    setIsLoadingMore(true)
+    setHasMore(true)
+    try {
+      const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter(a => a.category === cat)
+      setArticles(categoryArticles)
+      setLastPublishedAt(categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null)
+      
+      // If we don't have many articles for this category in the initial payload, fetch some right away
+      if (categoryArticles.length < 15) {
+        const lastDate = categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null;
+        const fetched = await fetchMoreArticles(lastDate, 40, cat)
+        if (fetched.length > 0) {
+           setArticles(prev => {
+              const existingIds = new Set(prev.map(a => a.id))
+              const uniqueMore = fetched.filter(m => !existingIds.has(m.id))
+              return [...prev, ...uniqueMore]
+           })
+           setLastPublishedAt(fetched[fetched.length - 1].publishedAt)
+        }
+      }
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
+  const handleLoadMore = async () => {
+    if (isLoadingMore || !hasMore) return
+    setIsLoadingMore(true)
+    try {
+      const more = await fetchMoreArticles(lastPublishedAt, 40, activeCategory)
+      if (more.length === 0) {
+        setHasMore(false)
+      } else {
+        setArticles(prev => {
+           const existingIds = new Set(prev.map(a => a.id))
+           const uniqueMore = more.filter(m => !existingIds.has(m.id))
+           return [...prev, ...uniqueMore]
+        })
+        setLastPublishedAt(more[more.length - 1].publishedAt)
+      }
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
+  const renderableArticles = React.useMemo(
+    () => articles.filter(isRenderableArticle).sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()),
+    [articles],
+  )
+
+  const filtered = React.useMemo(() => {
+    if (lockedCategory) return renderableArticles
+    if (activeCategory === "all") return renderableArticles
+    return renderableArticles.filter((article) => article.category === activeCategory)
+  }, [activeCategory, lockedCategory, renderableArticles])
+
+  const leadArticle = getLeadCandidate(filtered)
+  const remainingArticles = leadArticle ? filtered.filter((article) => article.id !== leadArticle.id) : filtered
+  const secondaryArticles = remainingArticles.slice(0, 3)
+  const timelineArticles = remainingArticles.slice(3, 17)
+  const topTags = getTopTags(filtered)
+  const sourceCount = getUniqueSourceCount(filtered)
+  const averageConfidence = getAverageConfidence(filtered)
+
+  return (
+    <section className="pb-16">
+      <div className="mb-6 flex flex-col gap-4 border-b border-border-subtle pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-signal-cyan">
+            <span className="h-4 w-1 rounded-sm bg-signal-cyan" />
+            {heading}
+          </div>
+          <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">
+            Chronological AI updates with source evidence, verification status, and ranking signals surfaced before you click.
+          </p>
+        </div>
+
+        {!lockedCategory && (
+          <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="Filter latest AI news">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.value}
+                type="button"
+                disabled={isLoadingMore}
+                onClick={() => handleCategoryChange(cat.value)}
+                className={cn(
+                  "shrink-0 rounded-full border px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors",
+                  activeCategory === cat.value
+                    ? "border-signal-cyan bg-signal-cyan text-background"
+                    : "border-border-subtle bg-surface/70 text-foreground-secondary hover:border-signal-cyan/40 hover:text-foreground",
+                )}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="glass-panel rounded-lg border-dashed px-6 py-16 text-center">
+          <Radio className="mx-auto h-8 w-8 text-foreground-muted" />
+          <h2 className="mt-4 text-xl font-bold text-foreground">No source-backed AI news found</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-foreground-secondary">
+            AIFreshWire is waiting for verified source material before publishing items in this view.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-5">
+            {leadArticle && <LeadStory article={leadArticle} />}
+
+            {secondaryArticles.length > 0 && (
+              <div className="grid gap-4 md:grid-cols-3">
+                {secondaryArticles.map((article) => (
+                  <SecondaryStory key={article.id} article={article} />
+                ))}
+              </div>
+            )}
+
+            {timelineArticles.length > 0 && (
+              <div className="relative overflow-hidden rounded-lg border border-border-subtle bg-background-secondary/60">
+                <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-secondary">
+                    <ScanLine className="h-4 w-4 text-signal-cyan" />
+                    Live Wire
+                  </div>
+                  <span className="text-xs text-foreground-muted">{Math.max(remainingArticles.length - 3, 0)} more tracked updates</span>
+                </div>
+
+                <div className="divide-y divide-border-subtle">
+                  {timelineArticles.map((article) => (
+                    <TimelineStory key={article.id} article={article} />
+                  ))}
+                </div>
+                
+                {hasMore && (
+                  <div className="p-4 border-t border-border-subtle flex justify-center">
+                    <button
+                      onClick={handleLoadMore}
+                      disabled={isLoadingMore}
+                      className="inline-flex items-center gap-2 rounded-md border border-border-subtle bg-surface-elevated px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-foreground disabled:opacity-50"
+                    >
+                      {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : "Load More Signals"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <div className="glass-panel rounded-lg p-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">
+                <Layers3 className="h-4 w-4 text-signal-cyan" />
+                Feed Snapshot
+              </div>
+              <div className="mt-5 grid grid-cols-3 gap-3 lg:grid-cols-1">
+                <Stat label="Stories" value={filtered.length.toString()} />
+                <Stat label="Sources" value={sourceCount.toString()} />
+                <Stat label="Avg Confidence" value={`${averageConfidence}%`} />
+              </div>
+            </div>
+
+            <div className="glass-panel rounded-lg p-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">
+                <Sparkles className="h-4 w-4 text-signal-amber" />
+                Rising Signals
+              </div>
+              {topTags.length > 0 ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {topTags.map((tag) => (
+                    <Link
+                      key={tag}
+                      href={`/search?q=${encodeURIComponent(tag)}`}
+                      className="rounded-full border border-border-subtle bg-surface-elevated/70 px-3 py-1.5 text-xs text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
+                    >
+                      {tag}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-foreground-secondary">No entity tags detected in this feed yet.</p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-signal-cyan/20 bg-signal-cyan/10 p-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-signal-cyan">
+                <ShieldCheck className="h-4 w-4" />
+                Verification First
+              </div>
+              <p className="mt-3 text-sm leading-6 text-foreground-secondary">
+                Low-confidence items stay marked until stronger official or corroborating source evidence appears.
+              </p>
+              <Link href="/briefing" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-signal-cyan hover:underline">
+                Open the daily brief
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function LeadStory({ article }: { article: AiNewsArticle }) {
+  const isLowConfidence = article.confidenceScore < 75
+
+  return (
+    <article className="relative overflow-hidden rounded-lg border border-signal-cyan/25 bg-[linear-gradient(135deg,rgba(0,229,255,0.12),rgba(17,24,29,0.86)_42%,rgba(5,6,8,0.96))] p-5 shadow-2xl shadow-black/30 sm:p-7">
+      <div className="absolute right-0 top-0 h-32 w-32 bg-signal-cyan/10 blur-3xl" />
+      <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <div>
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <CategoryPill category={article.category} />
+            {article.isSponsored && <SponsoredBadge />}
+            <span className="text-xs text-foreground-muted">{formatFeedTime(article.publishedAt)}</span>
+            <VerificationBadge status={article.verificationStatus} />
+          </div>
+          <h2 className="max-w-3xl text-3xl font-bold leading-tight text-foreground sm:text-4xl">
+            <Link href={`/article/${article.slug}`} className="transition-colors hover:text-signal-cyan">
+              {article.title}
+            </Link>
+          </h2>
+          <p className="mt-4 max-w-3xl text-sm leading-7 text-foreground-secondary sm:text-base">
+            {getArticleSummary(article)}
+          </p>
+          {isLowConfidence && <LowConfidenceNotice />}
+          <EntityTags article={article} className="mt-5" />
+        </div>
+
+        <div className="flex flex-col justify-between gap-5 rounded-lg border border-border-subtle bg-background/55 p-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">Primary Source</p>
+            <p className="mt-2 text-sm font-bold text-foreground">{article.sourceName}</p>
+            <p className="text-xs capitalize text-foreground-muted">
+              {article.sourceType} / {article.sourceCount} source{article.sourceCount === 1 ? "" : "s"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <ScoreBadge type="signal" score={article.signalScore} />
+            <ScoreBadge type="confidence" score={article.confidenceScore} />
+          </div>
+          <div className="grid gap-2">
+            <Link
+              href={`/article/${article.slug}`}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-signal-cyan px-4 py-2 text-sm font-bold text-background transition-colors hover:bg-signal-cyan-soft"
+            >
+              Read Brief
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <OriginalLink article={article} className="justify-center rounded-md border border-border-subtle px-4 py-2" />
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function SecondaryStory({ article }: { article: AiNewsArticle }) {
+  return (
+    <article className="glass-panel group rounded-lg p-5 transition-colors hover:border-signal-cyan/35">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <CategoryPill category={article.category} />
+        {article.isSponsored && <SponsoredBadge />}
+        <span className="text-xs text-foreground-muted">{formatFeedTime(article.publishedAt)}</span>
+      </div>
+      <h3 className="text-lg font-bold leading-snug text-foreground">
+        <Link href={`/article/${article.slug}`} className="transition-colors group-hover:text-signal-cyan">
+          {article.title}
+        </Link>
+      </h3>
+      <p className="mt-3 line-clamp-3 text-sm leading-6 text-foreground-secondary">{getArticleSummary(article)}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <ScoreBadge type="signal" score={article.signalScore} />
+        <VerificationBadge status={article.verificationStatus} />
+      </div>
+    </article>
+  )
+}
+
+function TimelineStory({ article }: { article: AiNewsArticle }) {
+  const isLowConfidence = article.confidenceScore < 75
+
+  return (
+    <article className="grid gap-4 p-4 transition-colors hover:bg-surface/50 md:grid-cols-[92px_minmax(0,1fr)_210px] md:p-5">
+      <div className="flex items-center gap-3 md:block">
+        <p className="font-mono text-xs font-bold text-signal-cyan">{formatFeedTime(article.publishedAt)}</p>
+        <div className="mt-0 h-px flex-1 bg-border-subtle md:mt-3 md:h-10 md:w-px md:bg-signal-cyan/35" />
+      </div>
+
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <CategoryPill category={article.category} />
+          {article.isSponsored && <SponsoredBadge />}
+          <VerificationBadge status={article.verificationStatus} className="scale-90 origin-left" />
+        </div>
+        <h3 className="mt-2 text-lg font-bold leading-snug text-foreground">
+          <Link href={`/article/${article.slug}`} className="transition-colors hover:text-signal-cyan">
+            {article.title}
+          </Link>
+        </h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground-secondary">{getArticleSummary(article)}</p>
+        {isLowConfidence && <LowConfidenceNotice compact />}
+        <EntityTags article={article} className="mt-3" compact />
+      </div>
+
+      <div className="flex flex-col gap-3 md:items-end md:text-right">
+        <div>
+          <p className="text-sm font-semibold text-foreground-secondary">{article.sourceName}</p>
+          <p className="text-xs capitalize text-foreground-muted">
+            {article.sourceType} / {article.sourceCount} source{article.sourceCount === 1 ? "" : "s"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 md:justify-end">
+          <ScoreBadge type="signal" score={article.signalScore} />
+          {article.confidenceScore < 75 && <ScoreBadge type="confidence" score={article.confidenceScore} />}
+        </div>
+        <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] md:justify-end">
+          <Link href={`/article/${article.slug}`} className="text-signal-cyan hover:underline">
+            Brief
+          </Link>
+          <OriginalLink article={article} />
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function CategoryPill({ category }: { category: AiNewsCategory }) {
+  return (
+    <span className="rounded bg-signal-cyan/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-signal-cyan">
+      {category}
+    </span>
+  )
+}
+
+function SponsoredBadge() {
+  return (
+    <span className="rounded border border-signal-amber/35 bg-signal-amber/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-signal-amber">
+      Sponsored
+    </span>
+  )
+}
+
+function EntityTags({ article, className, compact = false }: { article: AiNewsArticle; className?: string; compact?: boolean }) {
+  const tags = Array.from(
+    new Map(
+      [...(article.relatedCompanies || []), ...(article.relatedModels || []), ...(article.signalTags || [])]
+        .filter(Boolean)
+        .map((tag) => [tag.toLowerCase(), tag]),
+    ).values(),
+  ).slice(0, compact ? 4 : 7)
+
+  if (tags.length === 0) return null
+
+  return (
+    <div className={cn("flex flex-wrap gap-2", className)}>
+      {tags.map((tag) => (
+        <Link
+          key={tag}
+          href={`/search?q=${encodeURIComponent(tag)}`}
+          className="rounded border border-border-subtle bg-surface-elevated/70 px-2 py-1 text-[11px] text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
+        >
+          {tag}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+function LowConfidenceNotice({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={cn("flex items-center gap-1.5 text-orange-400", compact ? "mt-2 text-xs" : "mt-4 text-sm")}>
+      <Info className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+      <span>Low confidence story. Awaiting official corroboration.</span>
+    </div>
+  )
+}
+
+function OriginalLink({ article, className }: { article: AiNewsArticle; className?: string }) {
+  return (
+    <a
+      href={article.sourceUrl || article.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted transition-colors hover:text-foreground", className)}
+    >
+      Original
+      <ExternalLink className="h-3.5 w-3.5" />
+    </a>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md border border-border-subtle bg-background/45 p-3">
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-foreground-muted">{label}</p>
+    </div>
+  )
+}

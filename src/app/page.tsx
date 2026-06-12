@@ -1,65 +1,93 @@
-import Image from "next/image";
+import * as React from "react"
+export const dynamic = 'force-dynamic';
+import { HeroSection } from "@/components/sections/HeroSection"
+import { TrustStrip } from "@/components/sections/TrustStrip"
+import { TodaysAiBrief } from "@/components/sections/TodaysAiBrief"
+import { LatestAiFeed } from "@/components/sections/LatestAiFeed"
+import { ModelReleaseTracker } from "@/components/sections/ModelReleaseTracker"
+import { CompanyWatch } from "@/components/sections/CompanyWatch"
+import { ResearchPulse } from "@/components/sections/ResearchPulse"
+import { ToolRadar } from "@/components/sections/ToolRadar"
+import { PolicyWatch } from "@/components/sections/PolicyWatch"
+import { NewsletterCTA } from "@/components/sections/NewsletterCTA"
+import { LiveTicker } from "@/components/layout/LiveTicker"
+import { LiveSignalDashboard } from "@/components/sections/LiveSignalDashboard"
+import { SourceHealth } from "@/components/sections/SourceHealth"
+import { RisingEntities } from "@/components/sections/RisingEntities"
+import { getTopClusters, getLatestArticles, getLiveMetrics, getRisingTopics, getRisingEntities, getSourceHealth } from "@/lib/data/fetchFromSupabase"
 
-export default function Home() {
+export default async function Home() {
+  const renderedAt = new Date().toISOString()
+  const [topClusters, latestArticles, liveMetrics, risingTopics, risingEntities, sourceHealth] = await Promise.all([
+    getTopClusters(10),
+    getLatestArticles(100),
+    getLiveMetrics(),
+    getRisingTopics(),
+    getRisingEntities(),
+    getSourceHealth(),
+  ])
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="w-full flex flex-col">
+      <LiveTicker articles={latestArticles} />
+      
+      {/* Hero & Top Layout */}
+      <section className="relative overflow-hidden border-b border-border-subtle bg-background">
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-surface-elevated/40 via-background to-background"></div>
+        <div className="absolute top-[-20%] right-[-10%] z-0 h-[600px] w-[600px] rounded-full bg-signal-cyan/5 blur-[120px] pointer-events-none"></div>
+        
+        <div className="container relative z-10 mx-auto px-4 md:px-8 py-12 sm:py-16">
+          <HeroSection articles={latestArticles} metrics={liveMetrics} renderedAt={renderedAt} />
+          
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-6">
+              <LiveSignalDashboard 
+                metrics={liveMetrics} 
+                topics={risingTopics} 
+                health={sourceHealth} 
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <RisingEntities entities={risingEntities} />
+            </div>
+            <div className="lg:col-span-3">
+              <SourceHealth healthData={sourceHealth} renderedAt={renderedAt} />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+      
+      <TrustStrip />
+
+      <div className="container mx-auto px-4 md:px-8 py-8">
+        <TodaysAiBrief clusters={topClusters} />
+        
+        <div className="my-10 border-t border-border-subtle pt-10">
+          <LatestAiFeed articles={latestArticles} />
         </div>
-      </main>
+
+        <div className="mb-12 border-t border-border-subtle pt-10">
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-signal-cyan">Focused watchlists</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground">Track the areas that are moving fastest</h2>
+            </div>
+            <p className="max-w-xl text-sm leading-6 text-foreground-secondary">
+              Compact scans for models, companies, research, tools, and policy without stretching the main news feed into a second sidebar.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-5">
+            <ModelReleaseTracker articles={latestArticles} />
+            <CompanyWatch articles={latestArticles} />
+            <ResearchPulse articles={latestArticles} />
+            <ToolRadar articles={latestArticles} />
+            <PolicyWatch articles={latestArticles} />
+          </div>
+        </div>
+      </div>
+
+      <NewsletterCTA />
     </div>
-  );
+  )
 }
