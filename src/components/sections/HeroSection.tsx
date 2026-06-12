@@ -62,7 +62,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
           <span className="text-foreground-secondary">{metrics.sourcesScanned} SOURCES</span>
         </div>
 
-        <h1 className="mb-6 max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-bold leading-[1.05] tracking-tight text-foreground font-display">
+        <h1 className="mb-6 max-w-4xl text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-bold leading-[1.05] tracking-tight text-foreground font-display">
           The AI Signal Layer &mdash; Ranked, Verified, Updated Live
         </h1>
 
