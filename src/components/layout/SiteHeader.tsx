@@ -37,7 +37,7 @@ export function SiteHeader() {
             <span className="text-signal-green">Wire</span>
           </Link>
           
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-foreground-secondary">
+          <nav className="hidden xl:flex items-center gap-6 text-sm font-medium text-foreground-secondary">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -65,7 +65,7 @@ export function SiteHeader() {
 
           <button
             type="button"
-            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-md border border-border-subtle bg-surface text-foreground transition-colors hover:bg-surface-elevated hover:text-signal-cyan"
+            className="xl:hidden flex h-10 w-10 items-center justify-center rounded-md border border-border-subtle bg-surface text-foreground transition-colors hover:bg-surface-elevated hover:text-signal-cyan"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle Menu"
           >
@@ -76,7 +76,7 @@ export function SiteHeader() {
 
       {/* Mobile/Tablet Dropdown Menu */}
       {isMenuOpen && (
-        <div className="lg:hidden absolute top-16 left-0 w-full border-b border-border-subtle bg-surface-elevated/95 backdrop-blur-xl shadow-xl">
+        <div className="xl:hidden absolute top-16 left-0 w-full border-b border-border-subtle bg-surface-elevated/95 backdrop-blur-xl shadow-xl">
           <nav className="container mx-auto flex flex-col px-4 py-4 max-h-[calc(100vh-4rem)] overflow-y-auto">
             {NAV_LINKS.map((link) => (
               <Link
