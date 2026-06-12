@@ -76,24 +76,28 @@ export function SiteHeader() {
 
       {/* Mobile/Tablet Dropdown Menu */}
       {isMenuOpen && (
-        <div className="xl:hidden absolute top-16 left-0 w-full border-b border-border-subtle bg-surface-elevated/95 backdrop-blur-xl shadow-xl">
-          <nav className="container mx-auto flex flex-col px-4 py-4 max-h-[calc(100vh-4rem)] overflow-y-auto">
-            {NAV_LINKS.map((link) => (
+        <div className="xl:hidden fixed inset-x-0 top-16 bottom-0 z-50 w-full bg-background border-t border-border-subtle overflow-y-auto">
+          <nav className="container mx-auto flex flex-col px-6 py-8 h-full">
+            <div className="flex flex-col gap-6">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "text-2xl font-display font-bold tracking-tight transition-colors",
+                    pathname === link.href ? "text-signal-cyan" : "text-foreground hover:text-signal-cyan"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+            
+            <div className="mt-auto pt-8 pb-12 sm:hidden flex flex-col gap-4">
+              <div className="w-full h-[1px] bg-border-subtle mb-4" />
               <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "flex items-center border-b border-border-subtle/50 py-4 text-sm font-bold tracking-wide transition-colors last:border-0",
-                  pathname === link.href ? "text-signal-cyan" : "text-foreground hover:text-signal-cyan"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="mt-6 sm:hidden">
-               <Link
                 href="/briefing"
-                className="flex h-12 w-full items-center justify-center rounded-md bg-signal-cyan px-3 text-sm font-bold tracking-wide text-background transition-colors hover:bg-signal-cyan-soft"
+                className="flex h-14 w-full items-center justify-center rounded-md bg-signal-cyan px-4 text-base font-bold tracking-wide text-background transition-colors hover:bg-signal-cyan-soft shadow-[0_0_20px_rgba(0,229,255,0.3)]"
               >
                 Read Today&apos;s AI Brief
               </Link>
