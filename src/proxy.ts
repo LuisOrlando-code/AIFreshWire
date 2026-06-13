@@ -2,18 +2,65 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export function proxy(request: NextRequest) {
+  // 1. Admin Route Protection
   if (request.nextUrl.pathname.startsWith('/admin') && !request.nextUrl.pathname.startsWith('/admin/login')) {
     // Check if the user has a Supabase auth token cookie.
     // This is a fast, preliminary check to return a 307 redirect before Next.js streams the page.
-    // The robust verification (JWT decode + email whitelist) still happens inside requireAdminUser().
     const hasSessionCookie = request.cookies.getAll().some(c => c.name.startsWith('sb-') && c.name.endsWith('-auth-token'))
     if (!hasSessionCookie) {
       return NextResponse.redirect(new URL('/admin/login', request.url))
     }
   }
-  return NextResponse.next()
+
+  // 2. CSP Nonce Generation
+  // Using UUID directly as nonce since it's cryptographically secure and works in Edge runtime
+  const nonce = crypto.randomUUID()
+  
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://*.supabase.co'
+  const supabaseDomain = supabaseUrl.replace('https://', '')
+  const isProd = process.env.NODE_ENV === 'production'
+
+  const cspHeader = `
+    default-src 'self';
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com ${isProd ? '' : "'unsafe-eval'"};
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' blob: data: https:;
+    font-src 'self' data:;
+    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain};
+    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+    frame-ancestors 'none';
+    upgrade-insecure-requests;
+    report-uri /api/csp-report;
+  `.replace(/\s{2,}/g, ' ').trim()
+
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-nonce', nonce)
+  // Use Report-Only for now as per instructions
+  requestHeaders.set('Content-Security-Policy-Report-Only', cspHeader)
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  })
+  
+  response.headers.set('Content-Security-Policy-Report-Only', cspHeader)
+  return response
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico, sitemap.xml, robots.txt (static assets)
+     * - OG images and icons
+     */
+    '/((?!api|_next/static|_next/image|favicon|sitemap|robots|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
 }

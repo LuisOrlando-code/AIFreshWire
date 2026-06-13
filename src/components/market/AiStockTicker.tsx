@@ -30,7 +30,7 @@ const WIDGET_CONFIG = {
   locale: "en",
 }
 
-export function AiStockTicker() {
+export function AiStockTicker({ nonce }: { nonce?: string }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
@@ -57,6 +57,9 @@ export function AiStockTicker() {
       script.type = "text/javascript"
       script.async = true
       script.src = TRADINGVIEW_SCRIPT_URL
+      if (nonce) {
+        script.setAttribute("nonce", nonce)
+      }
       script.textContent = JSON.stringify(WIDGET_CONFIG)
       script.onerror = () => {
         setFailed(true)
@@ -70,7 +73,7 @@ export function AiStockTicker() {
       window.clearTimeout(timeoutId)
       container.textContent = ""
     }
-  }, [])
+  }, [nonce])
 
   return (
     <section

@@ -58,11 +58,15 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Footer } from "@/components/layout/Footer";
 import { AiStockTicker } from "@/components/market/AiStockTicker";
 
-export default function RootLayout({
+import { headers } from 'next/headers'
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerStore = await headers();
+  const nonce = headerStore.get('x-nonce') || undefined;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -98,7 +102,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-signal-cyan selection:text-black">
         <SiteHeader />
-        <AiStockTicker />
+        <AiStockTicker nonce={nonce} />
         <main className="flex-1 flex flex-col">{children}</main>
         <Footer />
       </body>
