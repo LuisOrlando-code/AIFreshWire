@@ -280,7 +280,14 @@ export default async function AdminDashboardPage({
             className="inline-flex h-9 items-center gap-2 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
           >
             <Database className="h-4 w-4" />
-            Source health
+            Source Health
+          </Link>
+          <Link
+            href="/admin/blog-drafts"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
+          >
+            <Newspaper className="h-4 w-4" />
+            Blog Drafts
           </Link>
           <AdminSignOutButton />
         </div>

@@ -642,6 +642,69 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_drafts: {
+        Row: {
+          id: string
+          title: string
+          slug: string
+          meta_title: string | null
+          meta_description: string | null
+          excerpt: string | null
+          body_markdown: string
+          source_urls: string[] | null
+          source_article_ids: string[] | null
+          ai_model_provider: string | null
+          ai_model_name: string
+          prompt_version: string
+          generated_at: string | null
+          approved_at: string | null
+          human_review_required: boolean | null
+          status: "draft" | "review" | "approved" | "published" | "rejected" | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          slug: string
+          meta_title?: string | null
+          meta_description?: string | null
+          excerpt?: string | null
+          body_markdown: string
+          source_urls?: string[] | null
+          source_article_ids?: string[] | null
+          ai_model_provider?: string | null
+          ai_model_name: string
+          prompt_version: string
+          generated_at?: string | null
+          approved_at?: string | null
+          human_review_required?: boolean | null
+          status?: "draft" | "review" | "approved" | "published" | "rejected" | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          slug?: string
+          meta_title?: string | null
+          meta_description?: string | null
+          excerpt?: string | null
+          body_markdown?: string
+          source_urls?: string[] | null
+          source_article_ids?: string[] | null
+          ai_model_provider?: string | null
+          ai_model_name?: string
+          prompt_version?: string
+          generated_at?: string | null
+          approved_at?: string | null
+          human_review_required?: boolean | null
+          status?: "draft" | "review" | "approved" | "published" | "rejected" | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
