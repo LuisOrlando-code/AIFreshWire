@@ -25,12 +25,16 @@ export function CreateSponsorSignalForm() {
   };
 
   return (
-    <div className="rounded-lg border border-signal-cyan/30 bg-surface/30 p-5 mb-8">
-      <div className="mb-4 flex items-center gap-2 text-signal-cyan">
-        <Megaphone className="h-5 w-5" />
-        <h3 className="font-bold">Create Sponsored Signal (Billboard)</h3>
-      </div>
-      <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <details className="group mb-5 rounded-lg border border-border-subtle bg-surface/35">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm font-bold text-foreground transition-colors hover:text-signal-cyan">
+        <span className="inline-flex items-center gap-2">
+          <Megaphone className="h-4 w-4 text-signal-cyan" />
+          Create sponsored billboard
+        </span>
+        <span className="text-xs font-medium text-foreground-muted group-open:hidden">Open</span>
+        <span className="hidden text-xs font-medium text-foreground-muted group-open:inline">Close</span>
+      </summary>
+      <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4 border-t border-border-subtle p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
           <label className="mb-1 block text-xs font-medium text-foreground-muted">Headline</label>
           <input
@@ -84,6 +88,6 @@ export function CreateSponsorSignalForm() {
           </button>
         </div>
       </form>
-    </div>
+    </details>
   );
 }
