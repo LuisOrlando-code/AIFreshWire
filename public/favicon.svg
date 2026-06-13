@@ -1,0 +1,8 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" rx="112" fill="#09090B" />
+  <!-- subtle radar/grid lines -->
+  <path d="M 0 256 L 512 256 M 256 0 L 256 512" stroke="#18181B" stroke-width="4" />
+  <circle cx="256" cy="256" r="160" fill="none" stroke="#18181B" stroke-width="4" />
+  <!-- Signal pulse -->
+  <path d="M 112 280 L 192 280 L 240 160 L 304 368 L 352 280 L 400 280" fill="none" stroke="#06B6D4" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
