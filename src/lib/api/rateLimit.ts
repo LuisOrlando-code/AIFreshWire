@@ -1,16 +1,26 @@
 import { NextRequest } from 'next/server';
+import { Ratelimit } from '@upstash/ratelimit';
+import { Redis } from '@upstash/redis';
 
 type RateLimitEntry = {
   count: number;
   resetAt: number;
 };
 
-// NOTE: This in-memory store is a temporary fallback.
-// In a serverless environment (like Vercel), this state may reset, 
-// duplicate across instances, or clear on cold starts.
-// Future Upgrade Path: Replace this with Upstash Redis or Vercel KV for persistent rate limiting.
+// --- In-Memory Fallback ---
 const ipCache = new Map<string, RateLimitEntry>();
 const emailCache = new Map<string, RateLimitEntry>();
+
+// --- Upstash Redis Setup ---
+const redis = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  ? new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    })
+  : null;
+
+// Cache limiters by windowMs and maxRequests so we don't recreate them on every request
+const limiters = new Map<string, Ratelimit>();
 
 export function getClientIp(req: NextRequest): string {
   const forwardedFor = req.headers.get('x-forwarded-for');
@@ -44,8 +54,39 @@ export async function checkRateLimit(
   const now = Date.now();
   const rawIp = getClientIp(req);
   const hashedIp = await hashString(`${routeIdentifier}:${rawIp}`);
+  
+  if (redis) {
+    // --- Upstash Path ---
+    const windowSeconds = Math.ceil(options.windowMs / 1000);
+    const key = `${options.maxRequests}:${windowSeconds}`;
+    
+    let limiter = limiters.get(key);
+    if (!limiter) {
+      limiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(options.maxRequests, `${windowSeconds} s`),
+        analytics: true,
+      });
+      limiters.set(key, limiter);
+    }
+    
+    const { success: ipSuccess } = await limiter.limit(hashedIp);
+    if (!ipSuccess) {
+      return { success: false, message: 'Too many requests from this IP. Please try again later.' };
+    }
+    
+    if (options.email) {
+      const hashedEmail = await hashString(`${routeIdentifier}:${options.email.toLowerCase()}`);
+      const { success: emailSuccess } = await limiter.limit(hashedEmail);
+      if (!emailSuccess) {
+        return { success: false, message: 'Too many requests for this email. Please try again later.' };
+      }
+    }
+    
+    return { success: true };
+  }
 
-  // IP Check
+  // --- Fallback Path ---
   let ipEntry = ipCache.get(hashedIp);
   if (!ipEntry || ipEntry.resetAt < now) {
     ipEntry = { count: 0, resetAt: now + options.windowMs };
@@ -58,7 +99,6 @@ export async function checkRateLimit(
   ipEntry.count += 1;
   ipCache.set(hashedIp, ipEntry);
 
-  // Email Check
   if (options.email) {
     const hashedEmail = await hashString(`${routeIdentifier}:${options.email.toLowerCase()}`);
     let emailEntry = emailCache.get(hashedEmail);
@@ -74,7 +114,7 @@ export async function checkRateLimit(
     emailCache.set(hashedEmail, emailEntry);
   }
 
-  // Cleanup old entries randomly to prevent memory leak
+  // Cleanup old entries randomly to prevent memory leak in fallback mode
   if (Math.random() < 0.05) {
     for (const [key, val] of ipCache.entries()) {
       if (val.resetAt < now) ipCache.delete(key);
