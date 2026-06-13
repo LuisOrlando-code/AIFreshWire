@@ -56,6 +56,13 @@ export default function DisclosurePage() {
           Sponsored content is separated from editorial ranking. A sponsor may appear in a labeled placement, but that placement does not alter source evidence, Signal Score, Confidence Score, or verification language.
         </p>
       </section>
+
+      <section className="mt-6 rounded-lg border border-border-subtle bg-surface/70 p-6">
+        <h2 className="text-2xl font-bold text-foreground">Market data disclaimer</h2>
+        <p className="mt-3 text-sm leading-6 text-foreground-secondary">
+          Market data is provided for informational purposes only and is not financial advice.
+        </p>
+      </section>
     </main>
   )
 }

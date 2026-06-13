@@ -16,6 +16,9 @@ export function Footer() {
           <p className="text-sm text-foreground-secondary">
             Latest AI news, verified fast. AIFreshWire tracks what changed in AI today with source evidence, Signal Scores, and Confidence Scores.
           </p>
+          <p className="text-xs leading-5 text-foreground-muted">
+            Market data is provided for informational purposes only and is not financial advice.
+          </p>
           <div className="rounded-lg border border-border-subtle bg-surface/60 p-4">
             <p className="text-sm font-bold text-foreground">Get the daily AI brief</p>
             <p className="mt-1 text-xs leading-5 text-foreground-secondary">
