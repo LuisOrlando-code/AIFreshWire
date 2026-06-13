@@ -1,25 +1,23 @@
+// Search Page
+
 import { Metadata } from 'next';
+import { Search } from 'lucide-react';
 import Link from 'next/link';
-import { Search, Loader2 } from 'lucide-react';
 import { searchArticles } from '@/lib/search/searchArticles';
 import { SearchResultCard } from '@/components/search/SearchResultCard';
-import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
 import { SearchClientShell } from '@/components/search/SearchClientShell';
-import { SearchFilters } from '@/components/search/SearchFilters';
+import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
 import { Suspense } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Search | AIFreshWire',
-  description: 'Search the latest AI news, model releases, research, and policy updates on AIFreshWire.',
-  robots: {
-    index: false,
-    follow: true,
-  },
+  title: 'Search AI News | AIFreshWire',
+  description: 'Search source-backed AI intelligence across model releases, research, policy, tools, funding, and companies on AIFreshWire.',
+  robots: { index: false, follow: true },
 };
 
 const SUGGESTED_SEARCHES = [
-  "OpenAI", "Anthropic", "Claude", "Gemini", "Llama", "Mistral",
-  "Perplexity", "AI agents", "AI policy", "Nvidia", "Research"
+  'OpenAI', 'Anthropic', 'Claude 4', 'Gemini', 'Llama',
+  'AI agents', 'AI policy', 'Nvidia', 'open-source models', 'funding',
 ];
 
 async function SearchResults({
@@ -27,7 +25,7 @@ async function SearchResults({
   category,
   sourceType,
   verificationStatus,
-  sort
+  sort,
 }: {
   query: string;
   category?: string;
@@ -41,74 +39,52 @@ async function SearchResults({
     sourceType,
     verificationStatus,
     sort,
-    limit: 50
+    limit: 60,
   });
 
-  return (
-    <div className="mb-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-        <p className="text-sm font-medium text-foreground-muted shrink-0">
-          {articles?.length || 0} signals found
-        </p>
-        <div className="w-full flex justify-end">
-          <SearchFilters />
+  if (articles.length === 0) {
+    return (
+      <div className="py-20 text-center rounded-2xl border border-border-subtle bg-surface/40 mt-4">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-elevated mb-6">
+          <Search className="h-8 w-8 text-foreground-muted" />
         </div>
+        <h2 className="text-2xl font-bold font-display text-foreground mb-2">
+          No signals found{query ? ` for "${query}"` : ' matching those filters'}
+        </h2>
+        <p className="text-foreground-secondary max-w-md mx-auto mb-8 text-sm">
+          AIFreshWire tracks hundreds of sources. Try a broader term, a specific company name, or browse the live feed.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2 mb-10 max-w-2xl mx-auto">
+          {SUGGESTED_SEARCHES.map((s) => (
+            <Link
+              key={s}
+              href={`/search?q=${encodeURIComponent(s)}`}
+              className="px-3 py-1.5 rounded-full border border-border-subtle bg-surface hover:border-signal-cyan/60 hover:text-signal-cyan transition-colors text-sm font-medium"
+            >
+              {s}
+            </Link>
+          ))}
+        </div>
+        <Link
+          href="/latest"
+          className="inline-flex items-center gap-2 rounded-lg border border-signal-cyan/40 bg-signal-cyan/10 px-5 py-2.5 text-sm font-semibold text-signal-cyan hover:bg-signal-cyan/20 transition-colors"
+        >
+          Browse latest AI news →
+        </Link>
       </div>
+    );
+  }
 
-      <div className="grid grid-cols-1 gap-4">
-        {articles && articles.length > 0 ? (
-          articles.map((article) => (
-            <SearchResultCard key={article.id} article={article} />
-          ))
-        ) : (
-          <div className="py-16 text-center border border-border-subtle rounded-xl bg-surface/50 mt-4">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-elevated mb-6">
-              <Search className="h-8 w-8 text-foreground-muted" />
-            </div>
-            <h2 className="text-2xl font-bold font-display text-foreground mb-2">
-              No current signals found {query ? `for "${query}"` : 'matching those filters'}
-            </h2>
-            <p className="text-foreground-secondary max-w-md mx-auto mb-8">
-              AIFreshWire did not find a source-backed signal that clears the current filters. You can track the entity, search adjacent topics, or jump back to the latest AI wire.
-            </p>
-            <div className="mx-auto mb-8 grid max-w-2xl gap-3 sm:grid-cols-3">
-              <Link
-                href={`/newsletter${query ? `?topic=${encodeURIComponent(query)}` : ""}`}
-                className="rounded-lg border border-signal-cyan/30 bg-signal-cyan/10 px-4 py-3 text-sm font-bold text-signal-cyan hover:bg-signal-cyan/15"
-              >
-                Track this entity
-              </Link>
-              <Link
-                href="/search?q=AI%20agents"
-                className="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm font-bold text-foreground-secondary hover:border-signal-cyan/40 hover:text-signal-cyan"
-              >
-                Search adjacent topics
-              </Link>
-              <Link
-                href="/latest"
-                className="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm font-bold text-foreground-secondary hover:border-signal-cyan/40 hover:text-signal-cyan"
-              >
-                View latest AI news
-              </Link>
-            </div>
-            <div className="max-w-2xl mx-auto">
-              <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider mb-4">
-                Suggested Searches
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {SUGGESTED_SEARCHES.map((search) => (
-                  <Link
-                    key={search}
-                    href={`/search?q=${encodeURIComponent(search)}`}
-                    className="px-3 py-1.5 rounded-md border border-border-subtle bg-surface hover:border-signal-cyan hover:text-signal-cyan transition-colors text-sm font-medium"
-                  >
-                    {search}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+  return (
+    <div>
+      <p className="text-sm text-foreground-muted mb-5 font-medium">
+        {articles.length} signal{articles.length !== 1 ? 's' : ''} found
+        {query ? <> for <span className="text-foreground font-semibold">&quot;{query}&quot;</span></> : ''}
+      </p>
+      <div className="grid grid-cols-1 gap-3">
+        {articles.map((article) => (
+          <SearchResultCard key={article.id} article={article} query={query} />
+        ))}
       </div>
     </div>
   );
@@ -116,16 +92,18 @@ async function SearchResults({
 
 function SearchLoadingSkeleton() {
   return (
-    <div className="mb-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-        <div className="h-5 w-24 bg-surface-elevated rounded animate-pulse" />
-        <div className="w-full flex justify-end">
-          <div className="h-9 w-full md:w-[400px] bg-surface-elevated rounded animate-pulse" />
+    <div className="space-y-3 mt-6">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-border-subtle bg-surface p-5 animate-pulse">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="h-5 w-16 rounded-full bg-surface-elevated" />
+            <div className="h-4 w-32 rounded bg-surface-elevated" />
+          </div>
+          <div className="h-5 w-3/4 rounded bg-surface-elevated mb-2" />
+          <div className="h-4 w-full rounded bg-surface-elevated mb-1" />
+          <div className="h-4 w-2/3 rounded bg-surface-elevated" />
         </div>
-      </div>
-      <div className="flex items-center justify-center py-20 text-foreground-muted">
-        <Loader2 className="h-8 w-8 animate-spin text-signal-cyan" />
-      </div>
+      ))}
     </div>
   );
 }
@@ -133,7 +111,7 @@ function SearchLoadingSkeleton() {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
   const rawQuery = params.q;
@@ -146,17 +124,23 @@ export default async function SearchPage({
   const hasParams = query || category || sourceType || verificationStatus;
 
   return (
-    <div className="container mx-auto px-4 py-8 md:px-8 max-w-5xl">
-      <header className="mb-8 text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-foreground font-display mb-6">
-          Intelligence Terminal
+    <div className="container mx-auto px-4 py-10 md:px-8 max-w-4xl">
+      {/* Header */}
+      <header className="mb-10 text-center">
+        <p className="text-xs font-semibold uppercase tracking-widest text-signal-cyan mb-3">Intelligence Terminal</p>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground font-display mb-2">
+          Search AI News
         </h1>
+        <p className="text-foreground-secondary text-base mb-8 max-w-xl mx-auto">
+          Source-backed intelligence across model releases, research, policy, tools, funding, and companies.
+        </p>
         <SearchClientShell />
       </header>
 
+      {/* Results or empty state */}
       {hasParams ? (
         <Suspense key={JSON.stringify(params)} fallback={<SearchLoadingSkeleton />}>
-          <SearchResults 
+          <SearchResults
             query={query}
             category={category}
             sourceType={sourceType}
@@ -165,37 +149,32 @@ export default async function SearchPage({
           />
         </Suspense>
       ) : (
-        <div className="py-12 text-center border border-border-subtle rounded-xl bg-surface/30">
-          <h2 className="text-2xl font-bold font-display text-foreground mb-2">
-            What are you looking for?
-          </h2>
-          <p className="text-foreground-secondary max-w-md mx-auto mb-8">
-            Search for specific AI companies, models, research papers, tools, policy, or funding news.
-          </p>
-
-          <div className="max-w-2xl mx-auto">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider mb-4">
+        <div className="space-y-10">
+          {/* Suggested */}
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-4">
               Suggested Searches
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {SUGGESTED_SEARCHES.map((search) => (
+            <div className="flex flex-wrap justify-center gap-2">
+              {SUGGESTED_SEARCHES.map((s) => (
                 <Link
-                  key={search}
-                  href={`/search?q=${encodeURIComponent(search)}`}
-                  className="px-4 py-2 rounded-md border border-border-subtle bg-surface hover:border-signal-cyan hover:text-signal-cyan transition-colors text-sm font-medium"
+                  key={s}
+                  href={`/search?q=${encodeURIComponent(s)}`}
+                  className="px-4 py-2 rounded-full border border-border-subtle bg-surface hover:border-signal-cyan/60 hover:text-signal-cyan transition-colors text-sm font-medium"
                 >
-                  {search}
+                  {s}
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="mx-auto mt-12 max-w-md rounded-lg border border-border-subtle bg-background/50 p-5 text-left">
-            <h3 className="text-sm font-bold text-foreground">Get the daily AI brief</h3>
-            <p className="mt-2 text-sm leading-6 text-foreground-secondary">
-              What changed in AI today - ranked, verified, and summarized in under 3 minutes.
+          {/* Newsletter nudge */}
+          <div className="mx-auto max-w-md rounded-xl border border-border-subtle bg-surface/50 p-6 text-left">
+            <h3 className="text-sm font-bold text-foreground mb-1">Get the daily AI brief</h3>
+            <p className="text-sm text-foreground-secondary leading-relaxed mb-4">
+              What changed in AI today — ranked, verified, and summarized in under 3 minutes.
             </p>
-            <NewsletterSignup sourcePage="search_empty" compact className="mt-4" />
+            <NewsletterSignup sourcePage="search_empty" compact />
           </div>
         </div>
       )}
