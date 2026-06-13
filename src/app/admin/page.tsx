@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { Metadata } from "next"
-import { Database, Mail, ShieldCheck, Users, Megaphone, Rocket, Building2, Wrench, Newspaper } from "lucide-react"
+import { Database, Mail, ShieldCheck, Users, Megaphone, Rocket, Building2, Wrench, Newspaper, Search, SlidersHorizontal, ExternalLink } from "lucide-react"
 
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton"
 import { FeatureButton } from "@/components/admin/FeatureButton"
@@ -77,12 +77,22 @@ type ToolSubmission = {
 
 type AdminArticleRow = {
   id: string
+  slug: string
   title: string
   source_name: string
+  source_url: string | null
+  raw_provider: string
+  source_type: string
   category: string
+  verification_status: string | null
   is_featured: boolean | null
+  signal_score: number | null
+  confidence_score: number | null
+  ai_relevance_score: number | null
   published_at: string | null
 }
+
+type ArticleSort = "newest" | "signal" | "confidence" | "featured"
 
 function fmt(dt: string | null) {
   return dt ? new Date(dt).toLocaleString() : "-"
@@ -97,14 +107,39 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
+function cleanFilterTerm(value: string | undefined) {
+  return (value || "").trim().replace(/[%,()]/g, "").slice(0, 80)
+}
+
+function normalizeFilter(value: string | undefined) {
+  const cleaned = cleanFilterTerm(value)
+  return cleaned && cleaned !== "all" ? cleaned : undefined
+}
+
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>
+  searchParams: Promise<{
+    view?: string
+    q?: string
+    category?: string
+    sourceType?: string
+    provider?: string
+    status?: string
+    sort?: string
+    featured?: string
+  }>
 }) {
   const user = await requireAdminUser()
-  const { view } = await searchParams
+  const { view, q, category, sourceType, provider, status, sort, featured } = await searchParams
   const activeTab: Tab = (["newsletter", "sponsor", "pro", "b2b", "tools", "articles"].includes(view ?? "") ? view : "newsletter") as Tab
+  const articleSearch = cleanFilterTerm(q)
+  const articleCategory = normalizeFilter(category)
+  const articleSourceType = normalizeFilter(sourceType)
+  const articleProvider = normalizeFilter(provider)
+  const articleStatus = normalizeFilter(status)
+  const featuredOnly = featured === "true"
+  const articleSort: ArticleSort = (["newest", "signal", "confidence", "featured"].includes(sort || "") ? sort : "newest") as ArticleSort
 
   const [
     { data: newsletterData, error: newsletterError },
@@ -170,10 +205,40 @@ export default async function AdminDashboardPage({
       .order("created_at", { ascending: false })
     toolRows = (data || []) as ToolSubmission[]
   } else if (activeTab === "articles") {
-    const { data } = await supabaseAdmin
+    let query = supabaseAdmin
       .from("ai_articles")
-      .select("id,title,source_name,category,is_featured,published_at")
-      .order("published_at", { ascending: false })
+      .select("id,slug,title,source_name,source_url,raw_provider,source_type,category,verification_status,is_featured,signal_score,confidence_score,ai_relevance_score,published_at")
+
+    if (articleSearch) {
+      const search = `%${articleSearch}%`
+      query = query.or([
+        `title.ilike.${search}`,
+        `source_name.ilike.${search}`,
+        `company.ilike.${search}`,
+        `model_name.ilike.${search}`,
+        `primary_entity.ilike.${search}`,
+        `source_entity.ilike.${search}`,
+        `source_url.ilike.${search}`,
+      ].join(","))
+    }
+
+    if (articleCategory) query = query.eq("category", articleCategory)
+    if (articleSourceType) query = query.eq("source_type", articleSourceType)
+    if (articleProvider) query = query.eq("raw_provider", articleProvider)
+    if (articleStatus) query = query.eq("verification_status", articleStatus)
+    if (featuredOnly) query = query.eq("is_featured", true)
+
+    query = query.order("is_featured", { ascending: false, nullsFirst: false })
+
+    if (articleSort === "signal") {
+      query = query.order("signal_score", { ascending: false, nullsFirst: false })
+    } else if (articleSort === "confidence") {
+      query = query.order("confidence_score", { ascending: false, nullsFirst: false })
+    } else {
+      query = query.order("published_at", { ascending: false })
+    }
+
+    const { data } = await query
       .limit(100)
     articleRows = (data || []) as AdminArticleRow[]
   }
@@ -478,9 +543,70 @@ export default async function AdminDashboardPage({
         {activeTab === "articles" && (
           <>
             <div className="border-b border-border-subtle bg-surface-elevated/50 px-5 py-4">
-              <h2 className="text-lg font-bold text-foreground">Curator Mode</h2>
-              <p className="text-sm text-foreground-secondary">Pin specific articles to the top of the Live Feed or create Sponsored Billboards.</p>
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground">Curator Mode</h2>
+                  <p className="text-sm text-foreground-secondary">Search, sort, and feature a verified story on the homepage live panel.</p>
+                </div>
+                <Link
+                  href="/admin?view=articles&q=Fable&sort=signal"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-signal-cyan/30 bg-signal-cyan/10 px-3 text-xs font-bold uppercase tracking-[0.14em] text-signal-cyan transition-colors hover:bg-signal-cyan/15"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  Find Fable
+                </Link>
+              </div>
             </div>
+
+            <form action="/admin" className="border-b border-border-subtle bg-background/40 p-5">
+              <input type="hidden" name="view" value="articles" />
+              <div className="grid gap-3 lg:grid-cols-[minmax(260px,1.4fr)_repeat(5,minmax(140px,1fr))_auto]">
+                <label className="flex h-11 items-center gap-2 rounded-md border border-border-subtle bg-surface px-3 text-sm text-foreground-secondary focus-within:border-signal-cyan/60">
+                  <Search className="h-4 w-4 text-foreground-muted" />
+                  <span className="sr-only">Search articles</span>
+                  <input
+                    name="q"
+                    defaultValue={articleSearch}
+                    placeholder="Search title, source, entity..."
+                    className="h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-foreground-muted"
+                  />
+                </label>
+
+                <SelectFilter name="category" label="Category" value={articleCategory} options={["models", "companies", "research", "tools", "policy", "funding", "safety", "latest"]} />
+                <SelectFilter name="sourceType" label="Source" value={articleSourceType} options={["official", "newsroom", "research", "developer", "community", "regulatory"]} />
+                <SelectFilter name="provider" label="Provider" value={articleProvider} options={["anthropic", "rss", "guardian", "github", "arxiv", "gdelt", "devto", "hackernews"]} />
+                <SelectFilter name="status" label="Claim status" value={articleStatus} options={["verified", "corroborated", "developing", "single-source", "community-signal", "low-confidence"]} />
+                <SelectFilter name="sort" label="Sort" value={articleSort} options={["newest", "signal", "confidence", "featured"]} />
+
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex h-11 items-center gap-2 rounded-md border border-border-subtle bg-surface px-3 text-xs font-bold uppercase tracking-[0.12em] text-foreground-secondary">
+                    <input
+                      type="checkbox"
+                      name="featured"
+                      value="true"
+                      defaultChecked={featuredOnly}
+                      className="h-4 w-4 accent-signal-cyan"
+                    />
+                    Featured
+                  </label>
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 items-center gap-2 rounded-md bg-signal-cyan px-4 text-xs font-bold uppercase tracking-[0.14em] text-background transition-colors hover:bg-signal-cyan-soft"
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    Apply
+                  </button>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground-muted">
+                <span>
+                  Showing {articleRows.length} article{articleRows.length === 1 ? "" : "s"} from curator filters.
+                </span>
+                <Link href="/admin?view=articles" className="font-bold text-signal-cyan hover:underline">
+                  Clear filters
+                </Link>
+              </div>
+            </form>
             
             <div className="p-5">
                <CreateSponsorSignalForm />
@@ -494,6 +620,8 @@ export default async function AdminDashboardPage({
                     <th className="px-5 py-4 font-bold">Title</th>
                     <th className="px-5 py-4 font-bold">Source</th>
                     <th className="px-5 py-4 font-bold">Category</th>
+                    <th className="px-5 py-4 font-bold">Trust</th>
+                    <th className="px-5 py-4 font-bold">Scores</th>
                     <th className="px-5 py-4 font-bold">Published</th>
                   </tr>
                 </thead>
@@ -503,14 +631,39 @@ export default async function AdminDashboardPage({
                       <td className="px-5 py-4">
                         <FeatureButton id={s.id} isFeatured={s.is_featured === true} />
                       </td>
-                      <td className="px-5 py-4 font-medium text-foreground">{s.title}</td>
-                      <td className="px-5 py-4 text-foreground-secondary">{s.source_name}</td>
+                      <td className="px-5 py-4">
+                        <div className="max-w-xl">
+                          <Link href={`/article/${s.slug}`} className="font-medium text-foreground hover:text-signal-cyan hover:underline">
+                            {s.title}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+                            <span>{s.raw_provider}</span>
+                            {s.source_url && (
+                              <a href={s.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-signal-cyan">
+                                Original <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-foreground-secondary">
+                        <div className="font-medium text-foreground-secondary">{s.source_name}</div>
+                        <div className="mt-1 text-xs text-foreground-muted">{s.source_type}</div>
+                      </td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.category}</td>
+                      <td className="px-5 py-4">
+                        <StatusBadge status={s.verification_status || "unverified"} />
+                      </td>
+                      <td className="px-5 py-4 text-xs text-foreground-secondary">
+                        <div>Signal {Math.round(s.signal_score || 0)}</div>
+                        <div>Confidence {Math.round(s.confidence_score || 0)}%</div>
+                        <div>AI {Math.round(s.ai_relevance_score || 0)}</div>
+                      </td>
                       <td className="px-5 py-4 text-xs text-foreground-muted">{fmt(s.published_at)}</td>
                     </tr>
                   ))}
                   {articleRows.length === 0 && (
-                    <tr><td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">No articles found.</td></tr>
+                    <tr><td colSpan={7} className="px-5 py-12 text-center text-foreground-muted">No articles found. Try clearing filters or searching a broader entity.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -519,6 +672,37 @@ export default async function AdminDashboardPage({
         )}
       </section>
     </main>
+  )
+}
+
+function SelectFilter({
+  name,
+  label,
+  value,
+  options,
+}: {
+  name: string
+  label: string
+  value?: string
+  options: string[]
+}) {
+  return (
+    <label className="block">
+      <span className="sr-only">{label}</span>
+      <select
+        name={name}
+        defaultValue={value || "all"}
+        className="h-11 w-full rounded-md border border-border-subtle bg-surface px-3 text-sm font-medium text-foreground-secondary outline-none transition-colors hover:border-border-strong focus:border-signal-cyan/60"
+        aria-label={label}
+      >
+        <option value="all">All {label}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option.replace("-", " ")}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 
