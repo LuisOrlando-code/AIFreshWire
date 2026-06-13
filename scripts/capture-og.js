@@ -9,9 +9,8 @@ const sharp = require('sharp'); // for optimization
     viewport: { width: 1200, height: 630 },
     deviceScaleFactor: 2, // 2x for sharp text
   });
-  
-  console.log('Navigating to live site...');
-  await page.goto('https://ai-fresh-wire.vercel.app/', { waitUntil: 'networkidle' });
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto('https://www.aifreshwire.com/', { waitUntil: 'networkidle' });
   
   // Wait an extra 2 seconds for any animations/feeds to settle
   await page.waitForTimeout(2000);
