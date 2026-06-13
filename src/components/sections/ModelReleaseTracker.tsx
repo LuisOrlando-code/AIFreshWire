@@ -1,10 +1,11 @@
 import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { WatchlistEmptyState } from "@/components/sections/WatchlistEmptyState"
+import { isModelReleaseSignal } from "@/lib/intelligence/moduleRules"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 
 export function ModelReleaseTracker({ articles }: { articles: AiNewsArticle[] }) {
-  const models = articles.filter(a => a.category === 'models' || a.category === 'open-source').slice(0, 5)
+  const models = articles.filter(isModelReleaseSignal).slice(0, 5)
 
   return (
     <DashboardCard title="Model Release Tracker">

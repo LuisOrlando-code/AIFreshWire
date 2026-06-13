@@ -1,10 +1,11 @@
 import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { WatchlistEmptyState } from "@/components/sections/WatchlistEmptyState"
+import { isToolSignal } from "@/lib/intelligence/moduleRules"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 
 export function ToolRadar({ articles }: { articles: AiNewsArticle[] }) {
-  const tools = articles.filter(a => a.category === 'tools' || a.rawProvider === 'github' || a.rawProvider === 'devto').slice(0, 4)
+  const tools = articles.filter(isToolSignal).slice(0, 4)
 
   return (
     <DashboardCard title="Tool Radar">

@@ -2,6 +2,7 @@ import * as React from "react"
 import Link from "next/link"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 import { Badge } from "@/components/ui/Badge"
+import { VerificationBadge } from "@/components/cards/VerificationBadge"
 
 interface SearchResultCardProps {
   article: AiNewsArticle
@@ -38,7 +39,7 @@ export function SearchResultCard({ article }: SearchResultCardProps) {
             SIG {article.signalScore}
           </span>
           <span className="text-signal-cyan">
-            CONF {article.confidenceScore}
+            Source Confidence {article.confidenceScore}%
           </span>
         </div>
       </div>
@@ -55,6 +56,7 @@ export function SearchResultCard({ article }: SearchResultCardProps) {
       </div>
 
       <div className="flex flex-wrap gap-2 mt-1">
+        <VerificationBadge status={article.verificationStatus} />
         {article.company && (
           <Badge variant="default" className="text-[10px]">
             {article.company}

@@ -66,11 +66,31 @@ async function SearchResults({
               <Search className="h-8 w-8 text-foreground-muted" />
             </div>
             <h2 className="text-2xl font-bold font-display text-foreground mb-2">
-              No AI signals found {query ? `for "${query}"` : 'matching those filters'}
+              No current signals found {query ? `for "${query}"` : 'matching those filters'}
             </h2>
             <p className="text-foreground-secondary max-w-md mx-auto mb-8">
-              Try a company, model, tool, source, or topic.
+              AIFreshWire did not find a source-backed signal that clears the current filters. You can track the entity, search adjacent topics, or jump back to the latest AI wire.
             </p>
+            <div className="mx-auto mb-8 grid max-w-2xl gap-3 sm:grid-cols-3">
+              <Link
+                href={`/newsletter${query ? `?topic=${encodeURIComponent(query)}` : ""}`}
+                className="rounded-lg border border-signal-cyan/30 bg-signal-cyan/10 px-4 py-3 text-sm font-bold text-signal-cyan hover:bg-signal-cyan/15"
+              >
+                Track this entity
+              </Link>
+              <Link
+                href="/search?q=AI%20agents"
+                className="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm font-bold text-foreground-secondary hover:border-signal-cyan/40 hover:text-signal-cyan"
+              >
+                Search adjacent topics
+              </Link>
+              <Link
+                href="/latest"
+                className="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm font-bold text-foreground-secondary hover:border-signal-cyan/40 hover:text-signal-cyan"
+              >
+                View latest AI news
+              </Link>
+            </div>
             <div className="max-w-2xl mx-auto">
               <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider mb-4">
                 Suggested Searches

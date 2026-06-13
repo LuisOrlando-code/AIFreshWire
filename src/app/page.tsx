@@ -2,7 +2,7 @@ import * as React from "react"
 export const dynamic = 'force-dynamic';
 import { HeroSection } from "@/components/sections/HeroSection"
 import { TrustStrip } from "@/components/sections/TrustStrip"
-import { TodaysAiBrief } from "@/components/sections/TodaysAiBrief"
+import { DailyBriefing } from "@/components/sections/DailyBriefing"
 import { LatestAiFeed } from "@/components/sections/LatestAiFeed"
 import { ModelReleaseTracker } from "@/components/sections/ModelReleaseTracker"
 import { CompanyWatch } from "@/components/sections/CompanyWatch"
@@ -14,12 +14,12 @@ import { LiveTicker } from "@/components/layout/LiveTicker"
 import { LiveSignalDashboard } from "@/components/sections/LiveSignalDashboard"
 import { SourceHealth } from "@/components/sections/SourceHealth"
 import { RisingEntities } from "@/components/sections/RisingEntities"
-import { getTopClusters, getLatestArticles, getLiveMetrics, getRisingTopics, getRisingEntities, getSourceHealth } from "@/lib/data/fetchFromSupabase"
+import { getLatestArticles, getLiveMetrics, getRisingTopics, getRisingEntities, getSourceHealth } from "@/lib/data/fetchFromSupabase"
+import { buildDailyBriefing } from "@/lib/intelligence/dailyBriefing"
 
 export default async function Home() {
   const renderedAt = new Date().toISOString()
-  const [topClusters, latestArticles, liveMetrics, risingTopics, risingEntities, sourceHealth] = await Promise.all([
-    getTopClusters(10),
+  const [latestArticles, liveMetrics, risingTopics, risingEntities, sourceHealth] = await Promise.all([
     getLatestArticles(100),
     getLiveMetrics(),
     getRisingTopics(),
@@ -37,6 +37,7 @@ export default async function Home() {
     ...liveMetrics,
     trackedToday: liveMetrics.trackedToday !== null ? liveMetrics.trackedToday : visibleTrackedToday > 0 ? visibleTrackedToday : null,
   }
+  const dailyBriefItems = buildDailyBriefing(latestArticles, 5)
 
   return (
     <div className="w-full flex flex-col">
@@ -70,7 +71,7 @@ export default async function Home() {
       <TrustStrip />
 
       <div className="container mx-auto px-4 md:px-8 py-8">
-        <TodaysAiBrief clusters={topClusters} />
+        <DailyBriefing items={dailyBriefItems} compact />
         
         <div className="my-10 border-t border-border-subtle pt-10">
           <LatestAiFeed articles={latestArticles} />

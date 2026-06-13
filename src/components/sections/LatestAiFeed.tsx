@@ -18,6 +18,7 @@ import { fetchMoreArticles } from "@/lib/public/actions"
 
 import { ScoreBadge } from "@/components/cards/ScoreBadge"
 import { VerificationBadge } from "@/components/cards/VerificationBadge"
+import { buildArticleIntelligence } from "@/lib/intelligence/dailyBriefing"
 import { articleMatchesCategoryIntent } from "@/lib/signal/categoryIntent"
 import { canRenderOnHomepage } from "@/lib/signal/sourceEvidence"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
@@ -51,7 +52,7 @@ function getArticleSummary(article: AiNewsArticle) {
 }
 
 function getWhyThisIsHere(article: AiNewsArticle) {
-  return article.aiRelevanceReason || article.whyItMatters?.[0] || "Why this is here: Source-backed AI relevance detected by AIFreshWire."
+  return buildArticleIntelligence(article).whyItMatters
 }
 
 function getFeedLane(article: AiNewsArticle) {
@@ -552,7 +553,7 @@ function LowConfidenceNotice({ compact = false }: { compact?: boolean }) {
 function WhyThisIsHere({ article, className, compact = false }: { article: AiNewsArticle; className?: string; compact?: boolean }) {
   return (
     <p className={cn("rounded border border-border-subtle bg-background/35 text-foreground-secondary", compact ? "px-2 py-1.5 text-xs leading-5" : "px-3 py-2 text-sm leading-6", className)}>
-      {getWhyThisIsHere(article)}
+      <span className="font-bold text-foreground">Why it matters: </span>{getWhyThisIsHere(article)}
     </p>
   )
 }

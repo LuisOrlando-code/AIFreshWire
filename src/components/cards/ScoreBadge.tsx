@@ -19,7 +19,7 @@ export function ScoreBadge({ type, score, className = '' }: { type: 'signal' | '
   }
 
   const Icon = isSignal ? Activity : Shield;
-  const label = isSignal ? 'Signal' : 'Confidence';
+  const label = isSignal ? 'Signal' : 'Source Confidence';
 
   return (
     <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium ${colorClass} ${className}`}>

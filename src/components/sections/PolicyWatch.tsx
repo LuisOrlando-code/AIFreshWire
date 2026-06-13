@@ -1,10 +1,11 @@
 import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { WatchlistEmptyState } from "@/components/sections/WatchlistEmptyState"
+import { isPolicySignal } from "@/lib/intelligence/moduleRules"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 
 export function PolicyWatch({ articles }: { articles: AiNewsArticle[] }) {
-  const policy = articles.filter(a => a.category === 'policy' || a.rawProvider === 'guardian').slice(0, 4)
+  const policy = articles.filter(isPolicySignal).slice(0, 4)
 
   return (
     <DashboardCard title="Policy Watch">

@@ -8,6 +8,7 @@ import { VerificationBadge } from '@/components/cards/VerificationBadge';
 import { ScoreBadge } from '@/components/cards/ScoreBadge';
 import { ExternalLink, CheckCircle, Clock } from 'lucide-react';
 import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
+import { buildArticleIntelligence } from '@/lib/intelligence/dailyBriefing';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
@@ -49,6 +50,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   // Ensure fallback logic for `sourceUrl` 
   const sourceUrl = article.sourceUrl || article.url;
+  const intelligence = buildArticleIntelligence(article);
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-5xl">
@@ -83,6 +85,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <ScoreBadge type="signal" score={article.signalScore} />
             <ScoreBadge type="confidence" score={article.confidenceScore} />
+            <div className="inline-flex items-center rounded-md border border-border-subtle bg-surface px-2 py-0.5 text-xs font-medium text-foreground-secondary">
+              Claim Status: <span className="ml-1 capitalize text-foreground">{article.verificationStatus?.replace("-", " ") || "single source"}</span>
+            </div>
           </div>
         </header>
 
@@ -91,6 +96,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             
             <section>
               <SourceEvidencePanel article={article} />
+            </section>
+
+            <section className="grid gap-4 md:grid-cols-2">
+              <BriefPanel title="What Changed" body={intelligence.whatChanged.replace(/^What changed:\s*/i, "")} />
+              <BriefPanel title="Why It Matters" body={intelligence.whyItMatters} />
             </section>
 
             {/* Confirmed Facts Section - Using Key Takeaways if available, or just summary */}
@@ -136,32 +146,27 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               </div>
             </section>
 
-            {/* Why it Matters Section */}
-            {article.whyItMatters && article.whyItMatters.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-xl font-display font-bold text-foreground border-l-4 border-signal-cyan pl-3">Why It Matters</h2>
-                <ul className="space-y-3 pl-4">
-                  {article.whyItMatters.map((point, i) => (
-                    <li key={i} className="text-foreground-secondary flex items-start gap-3">
-                      <span className="text-signal-cyan shrink-0 mt-1.5 h-1.5 w-1.5 rounded-full bg-signal-cyan"></span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <section className="grid gap-4 md:grid-cols-2">
+              <ListPanel title="Who Is Affected" items={intelligence.whoIsAffected} />
+              <ListPanel title="What To Watch Next" items={intelligence.whatToWatchNext} />
+            </section>
 
             {/* Still Developing Section */}
-            {article.isSpeculative && (
+            {(article.isSpeculative || intelligence.stillDeveloping.length > 0) && (
                <section className="space-y-4">
                  <h2 className="text-xl font-display font-bold text-foreground flex items-center gap-2">
                    <Clock className="w-5 h-5 text-amber-500" />
                    Still Developing
                  </h2>
                  <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/50 rounded-xl p-6">
-                   <p className="text-amber-800 dark:text-amber-300 leading-relaxed text-sm">
-                     The details of this story are still emerging. Claims have not been fully corroborated by official sources or benchmarks. We will update this brief as more verified evidence becomes available.
-                   </p>
+                   <ul className="space-y-2 text-sm leading-6 text-amber-800 dark:text-amber-300">
+                     {(intelligence.stillDeveloping.length > 0 ? intelligence.stillDeveloping : ["The details of this story are still emerging."]).map((point) => (
+                      <li key={point} className="flex gap-2">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                        <span>{point}</span>
+                      </li>
+                     ))}
+                   </ul>
                  </div>
                </section>
             )}
@@ -191,19 +196,24 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               <NewsletterSignup sourcePage={`article:${article.slug}`} compact className="mt-4" />
             </div>
 
-            {(article.relatedCompanies?.length > 0 || article.relatedModels?.length > 0) && (
+            {(article.relatedCompanies?.length > 0 || article.relatedModels?.length > 0 || intelligence.relatedTopics.length > 0) && (
               <div className="rounded-lg border border-border-subtle bg-surface p-5">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-foreground-muted mb-4">Related Entities</h3>
                 <div className="flex flex-wrap gap-2">
                   {article.relatedCompanies?.map(company => (
-                    <span key={company} className="inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize">
+                    <Link href={`/companies/${company.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={company} className="inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize hover:border-signal-cyan/40 hover:text-signal-cyan">
                       {company}
-                    </span>
+                    </Link>
                   ))}
                   {article.relatedModels?.map(model => (
-                    <span key={model} className="inline-flex items-center rounded border border-signal-cyan/20 bg-signal-cyan/5 px-2.5 py-1 text-xs font-medium text-signal-cyan capitalize">
+                    <Link href={`/models/${model.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={model} className="inline-flex items-center rounded border border-signal-cyan/20 bg-signal-cyan/5 px-2.5 py-1 text-xs font-medium text-signal-cyan capitalize hover:bg-signal-cyan/10">
                       {model}
-                    </span>
+                    </Link>
+                  ))}
+                  {intelligence.relatedTopics.map(topic => (
+                    <Link href={`/topics/${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={topic} className="inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize hover:border-signal-cyan/40 hover:text-signal-cyan">
+                      {topic}
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -220,5 +230,30 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </div>
       </article>
     </div>
+  );
+}
+
+function BriefPanel({ title, body }: { title: string; body: string }) {
+  return (
+    <section className="rounded-xl border border-border-subtle bg-surface p-5">
+      <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-signal-cyan">{title}</h2>
+      <p className="mt-3 text-sm leading-7 text-foreground-secondary">{body}</p>
+    </section>
+  );
+}
+
+function ListPanel({ title, items }: { title: string; items: string[] }) {
+  return (
+    <section className="rounded-xl border border-border-subtle bg-surface p-5">
+      <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">{title}</h2>
+      <ul className="mt-3 space-y-2">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2 text-sm leading-6 text-foreground-secondary">
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal-cyan" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

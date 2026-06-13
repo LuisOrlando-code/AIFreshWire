@@ -1,10 +1,11 @@
 import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { WatchlistEmptyState } from "@/components/sections/WatchlistEmptyState"
+import { isResearchSignal } from "@/lib/intelligence/moduleRules"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 
 export function ResearchPulse({ articles }: { articles: AiNewsArticle[] }) {
-  const research = articles.filter(a => a.category === 'research' || a.rawProvider === 'arxiv').slice(0, 4)
+  const research = articles.filter(isResearchSignal).slice(0, 4)
 
   return (
     <DashboardCard title="Research Pulse">

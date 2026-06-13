@@ -204,6 +204,13 @@ export default async function AdminDashboardPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link
+            href="/admin/feed-qa"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
+          >
+            <Newspaper className="h-4 w-4" />
+            Feed QA
+          </Link>
+          <Link
             href="/admin/source-health"
             className="inline-flex h-9 items-center gap-2 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
           >

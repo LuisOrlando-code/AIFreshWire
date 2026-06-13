@@ -1,113 +1,88 @@
-import * as React from "react"
-import { Metadata } from "next"
-import Link from "next/link"
+import * as React from "react";
+import { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, CalendarDays } from "lucide-react";
 
-import { NewsletterSignup } from "@/components/forms/NewsletterSignup"
-import { getTopClusters } from "@/lib/data/fetchFromSupabase"
+import { DailyBriefing } from "@/components/sections/DailyBriefing";
+import { NewsletterSignup } from "@/components/forms/NewsletterSignup";
+import { getLatestArticles } from "@/lib/data/fetchFromSupabase";
+import { buildDailyBriefing } from "@/lib/intelligence/dailyBriefing";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Today's AI Brief | AIFreshWire",
-  description: "AIFreshWire's daily AI brief ranks the latest model releases, research, company moves, tools, funding, and policy updates.",
-}
+  description: "Read AIFreshWire's 3-minute daily AI intelligence brief: what changed, why it matters, what is verified, and what to watch next.",
+};
 
 export default async function BriefingPage() {
-  const topClusters = await getTopClusters(10)
-
-  if (!topClusters || topClusters.length === 0) {
-    return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <h1 className="mb-4 font-display text-3xl font-bold text-foreground">Today&apos;s AI Brief</h1>
-        <p className="text-foreground-muted">No source-backed briefing is available yet. Run a news refresh and check back shortly.</p>
-        <div className="mx-auto mt-8 max-w-md rounded-lg border border-border-subtle bg-surface p-5">
-          <p className="text-sm font-bold text-foreground">Get the daily AI brief</p>
-          <p className="mt-2 text-sm text-foreground-secondary">
-            What changed in AI today - ranked, verified, and summarized in under 3 minutes.
-          </p>
-          <NewsletterSignup sourcePage="briefing_empty" compact className="mt-4" />
-        </div>
-      </div>
-    )
-  }
+  const latestArticles = await getLatestArticles(80);
+  const dailyBriefItems = buildDailyBriefing(latestArticles, 5);
+  const officialCount = dailyBriefItems.filter((item) => item.article.isOfficialSource || item.article.isPrimarySource).length;
+  const developingCount = dailyBriefItems.filter((item) => item.verificationStatus === "developing" || item.verificationStatus === "single-source").length;
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-12">
-      <header className="mb-12 border-b border-border-subtle pb-8">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-signal-cyan/20 bg-signal-cyan/5 px-3 py-1 text-xs font-bold uppercase tracking-wider text-signal-cyan">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-signal-cyan" />
-          Latest AI news, verified fast
+    <div className="container mx-auto max-w-6xl px-4 py-10 md:px-8">
+      <header className="mb-8 border-b border-border-subtle pb-8">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-signal-cyan/20 bg-signal-cyan/5 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-signal-cyan">
+          <CalendarDays className="h-3.5 w-3.5" />
+          {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
         </div>
-        <h1 className="mb-4 font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-          Today&apos;s AI Brief
-        </h1>
-        <p className="text-xl text-foreground-secondary">
-          {new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-        </p>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
+          <div>
+            <h1 className="font-display text-4xl font-bold leading-tight text-foreground sm:text-6xl">
+              Today&apos;s AI Brief
+            </h1>
+            <p className="mt-4 max-w-2xl text-lg leading-8 text-foreground-secondary">
+              Read this in 3 minutes and understand today&apos;s AI cycle: what changed, why it matters, what is verified, and what to watch next.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-3 rounded-xl border border-border-subtle bg-surface p-4">
+            <Metric label="Top stories" value={dailyBriefItems.length.toString()} />
+            <Metric label="Official" value={officialCount.toString()} />
+            <Metric label="Developing" value={developingCount.toString()} />
+          </div>
+        </div>
       </header>
 
-      <div className="space-y-12">
-        {topClusters.map((cluster) => cluster.primaryArticle && (
-          <section key={cluster.id} className="relative pl-6 sm:pl-8">
-            <div className="absolute bottom-0 left-0 top-2 w-px bg-border-subtle" />
-            <div className="absolute left-[-4px] top-2 h-2 w-2 rounded-full bg-signal-cyan" />
+      <DailyBriefing items={dailyBriefItems} />
 
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold uppercase tracking-widest text-signal-cyan">
-                {cluster.category}
-              </span>
-              <span className="text-xs text-foreground-muted">
-                Signal: {Math.round(cluster.highestSignalScore)} | Conf: {Math.round(cluster.confidenceScore)}%
-              </span>
-            </div>
-
-            <h2 className="mb-4 font-display text-2xl font-bold text-foreground transition-colors hover:text-signal-cyan sm:text-3xl">
-              <Link href={`/article/${cluster.primaryArticle.slug}`}>
-                {cluster.clusterTitle}
-              </Link>
-            </h2>
-
-            {cluster.primaryArticle.whyItMatters && cluster.primaryArticle.whyItMatters.length > 0 ? (
-              <div className="mb-4 rounded-lg border border-border-subtle bg-surface p-5">
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground-muted">Why It Matters</h3>
-                <ul className="space-y-2">
-                  {cluster.primaryArticle.whyItMatters.map((point, index) => (
-                    <li key={index} className="flex items-start gap-2 text-sm text-foreground-secondary">
-                      <span className="mt-1 text-signal-cyan">&bull;</span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="mb-4 text-base leading-relaxed text-foreground-secondary">
-                {cluster.primaryArticle.dek || cluster.primaryArticle.summary}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-foreground-muted">Source:</span>
-                <span className="rounded bg-surface px-2 py-1 text-xs font-medium text-foreground-secondary">
-                  {cluster.primaryArticle.sourceName}
-                </span>
-              </div>
-              <Link
-                href={`/article/${cluster.primaryArticle.slug}`}
-                className="text-sm font-medium text-signal-cyan hover:underline"
-              >
-                Deep Dive &rarr;
-              </Link>
-            </div>
-          </section>
-        ))}
-      </div>
-
-      <section className="mt-12 rounded-lg border border-signal-cyan/20 bg-signal-cyan/10 p-6">
-        <h2 className="text-xl font-bold text-foreground">Get the daily AI brief</h2>
-        <p className="mt-2 text-sm leading-6 text-foreground-secondary">
-          What changed in AI today - ranked, verified, and summarized in under 3 minutes.
-        </p>
-        <NewsletterSignup sourcePage="briefing_bottom" className="mt-5 max-w-xl" />
+      <section className="mt-8 grid gap-5 border-t border-border-subtle pt-8 md:grid-cols-3">
+        <NextStep href="/search?q=OpenAI" title="Search the terminal" body="Jump from the brief into any company, model, source, or topic." />
+        <NextStep href="/companies/openai" title="Track an entity" body="Follow the latest OpenAI signals, source evidence, and watch-next items." />
+        <NextStep href="/latest" title="Open latest AI news" body="Scan the full source-backed wire after the executive brief." />
       </section>
+
+      {dailyBriefItems.length === 0 && (
+        <section className="mx-auto mt-10 max-w-md rounded-xl border border-border-subtle bg-surface p-5">
+          <h2 className="text-sm font-bold text-foreground">Get the daily AI brief</h2>
+          <p className="mt-2 text-sm leading-6 text-foreground-secondary">
+            What changed in AI today, ranked and verified before it reaches your inbox.
+          </p>
+          <NewsletterSignup sourcePage="briefing_empty" compact className="mt-4" />
+        </section>
+      )}
     </div>
-  )
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="font-mono text-2xl font-bold text-foreground">{value}</p>
+      <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground-muted">{label}</p>
+    </div>
+  );
+}
+
+function NextStep({ href, title, body }: { href: string; title: string; body: string }) {
+  return (
+    <Link href={href} className="group rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-signal-cyan/40">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-bold text-foreground group-hover:text-signal-cyan">{title}</h2>
+        <ArrowRight className="h-4 w-4 text-foreground-muted group-hover:text-signal-cyan" />
+      </div>
+      <p className="mt-2 text-sm leading-6 text-foreground-secondary">{body}</p>
+    </Link>
+  );
 }
