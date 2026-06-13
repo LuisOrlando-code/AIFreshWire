@@ -31,9 +31,10 @@ function SearchFiltersInner() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-3 mb-6 w-full max-w-4xl">
+    <div className="sticky top-20 z-20 mb-6 flex w-full max-w-4xl flex-col gap-3 rounded-lg border border-border-subtle bg-background/90 p-3 shadow-lg shadow-black/20 backdrop-blur md:flex-row">
       {/* Category Filter */}
       <select 
+        aria-label="Filter by category"
         value={currentCategory}
         onChange={(e) => updateFilter('category', e.target.value)}
         className="h-10 px-3 rounded-md border border-border-subtle bg-surface text-sm text-foreground focus:outline-none focus:border-signal-cyan transition-colors"
@@ -43,6 +44,7 @@ function SearchFiltersInner() {
 
       {/* Source Type Filter */}
       <select 
+        aria-label="Filter by source type"
         value={currentSource}
         onChange={(e) => updateFilter('sourceType', e.target.value)}
         className="h-10 px-3 rounded-md border border-border-subtle bg-surface text-sm text-foreground focus:outline-none focus:border-signal-cyan transition-colors"
@@ -52,6 +54,7 @@ function SearchFiltersInner() {
 
       {/* Verification Filter */}
       <select 
+        aria-label="Filter by verification status"
         value={currentVerification}
         onChange={(e) => updateFilter('verificationStatus', e.target.value)}
         className="h-10 px-3 rounded-md border border-border-subtle bg-surface text-sm text-foreground focus:outline-none focus:border-signal-cyan transition-colors"
@@ -64,6 +67,7 @@ function SearchFiltersInner() {
 
       {/* Sort Filter */}
       <select 
+        aria-label="Sort search results"
         value={currentSort}
         onChange={(e) => updateFilter('sort', e.target.value)}
         className="h-10 px-3 rounded-md border border-border-strong bg-surface-elevated text-sm font-medium text-foreground focus:outline-none focus:border-signal-cyan transition-colors"

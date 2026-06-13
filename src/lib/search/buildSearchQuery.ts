@@ -1,6 +1,6 @@
 /**
- * Converts a raw user search query into a Postgres tsquery string with prefix matching.
- * E.g., "open ai model" -> "open:* & ai:* & model:*"
+ * Converts a raw user search query into a sanitized lexical query.
+ * The database RPC applies prefix tsquery matching from this raw text.
  */
 export function buildSearchQuery(rawQuery: string): string {
   // Sanitize: trim, max length 80, replace everything that is not alphanumeric with space
@@ -13,6 +13,5 @@ export function buildSearchQuery(rawQuery: string): string {
   
   if (terms.length === 0) return '';
 
-  // Append :* to each term for prefix matching and join with &
-  return terms.map(term => `${term}:*`).join(' & ');
+  return terms.join(' ');
 }
