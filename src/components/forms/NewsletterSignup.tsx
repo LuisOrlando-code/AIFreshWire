@@ -18,6 +18,7 @@ export function NewsletterSignup({ sourcePage, compact = false, className }: New
   const [email, setEmail] = React.useState("")
   const [status, setStatus] = React.useState<"idle" | "loading" | "success" | "error">("idle")
   const [message, setMessage] = React.useState("")
+  const [gotcha, setGotcha] = React.useState("")
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -30,6 +31,7 @@ export function NewsletterSignup({ sourcePage, compact = false, className }: New
       body: JSON.stringify({
         email,
         source_page: sourcePage || pathname || "unknown",
+        _gotcha: gotcha,
       }),
     })
 
@@ -49,6 +51,7 @@ export function NewsletterSignup({ sourcePage, compact = false, className }: New
   return (
     <form className={cn("space-y-3", className)} onSubmit={handleSubmit}>
       <div className={cn("flex flex-col gap-3", !compact && "sm:flex-row")}>
+        <input type="text" name="_gotcha" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" value={gotcha} onChange={e => setGotcha(e.target.value)} />
         <Input
           type="email"
           required

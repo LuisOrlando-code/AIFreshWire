@@ -14,6 +14,7 @@ export function ProWaitlistForm() {
 
   return (
     <form onSubmit={handleSubmit} className="glass-panel rounded-lg p-5 sm:p-6">
+      <input type="text" name="_gotcha" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" />
       <label className="text-sm font-medium text-foreground-secondary">
         Email
         <Input name="email" type="email" required className="mt-2 h-12 bg-background-secondary" />

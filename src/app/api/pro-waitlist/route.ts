@@ -1,13 +1,29 @@
 import { NextRequest, NextResponse } from "next/server"
 
+import { checkRateLimit } from "@/lib/api/rateLimit"
 import { asOptionalString, normalizeEmail, validateEmail } from "@/lib/forms/leadValidation"
 import { supabaseAdmin } from "@/lib/supabase/client"
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  const rateLimit = await checkRateLimit(request, "pro-waitlist", { maxRequests: 5, windowMs: 10 * 60 * 1000 });
+  if (!rateLimit.success) {
+    return NextResponse.json({ error: rateLimit.message }, { status: 429 });
+  }
 
-  if (!body) {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
+  const text = await request.text().catch(() => "");
+  if (text.length > 3000) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 400 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  if (body._gotcha) {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
   const email = normalizeEmail(body.email)

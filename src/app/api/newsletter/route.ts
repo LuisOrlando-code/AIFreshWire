@@ -1,18 +1,31 @@
 import { NextRequest, NextResponse } from "next/server"
 
+import { checkRateLimit } from "@/lib/api/rateLimit"
 import { asCleanString, normalizeEmail, validateEmail } from "@/lib/forms/leadValidation"
 import { supabaseAdmin } from "@/lib/supabase/client"
 
 export async function POST(request: NextRequest) {
-  let payload: unknown
-
-  try {
-    payload = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
+  const rateLimit = await checkRateLimit(request, "newsletter", { maxRequests: 5, windowMs: 10 * 60 * 1000 });
+  if (!rateLimit.success) {
+    return NextResponse.json({ error: rateLimit.message }, { status: 429 });
   }
 
-  const body = payload as { email?: unknown; source_page?: unknown }
+  const text = await request.text().catch(() => "");
+  if (text.length > 2000) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 400 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  if (body._gotcha) {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
   const email = normalizeEmail(body.email)
   const sourcePage = asCleanString(body.source_page, 120) || "unknown"
 

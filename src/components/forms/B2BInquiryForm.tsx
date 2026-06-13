@@ -17,6 +17,7 @@ export function B2BInquiryForm() {
 
   return (
     <form onSubmit={handleSubmit} className="glass-panel rounded-lg p-5 sm:p-6">
+      <input type="text" name="_gotcha" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium text-foreground-secondary">Name<Input name="name" required className={inputClass} /></label>
         <label className="text-sm font-medium text-foreground-secondary">Company<Input name="company" required className={inputClass} /></label>
