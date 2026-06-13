@@ -65,9 +65,13 @@ export type AiNewsArticle = {
   isSpeculative?: boolean;
   isSponsored?: boolean;
   isFeatured?: boolean;
+  isAiFirst?: boolean;
   sponsorName?: string;
   sponsorUrl?: string;
   sponsorshipDisclosure?: string;
+  aiRelevanceScore: number;
+  aiRelevanceReason?: string;
+  homepageVisibilityReason?: string;
   impactScore: number;
   confidenceScore: number;
   signalScore: number;

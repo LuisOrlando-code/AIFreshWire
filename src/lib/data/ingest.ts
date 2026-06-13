@@ -7,6 +7,7 @@ import { clusterStories } from '../normalize/clusterStories';
 import { persistClusters } from './persistToSupabase';
 import { buildBriefing } from '../signal/buildBriefing';
 import { revalidateNewsRoutes } from '../revalidate/revalidateNewsRoutes';
+import { assessAiRelevance, getHomepageVisibilityReason, isFreshAiRelevantRawItem, normalizeEntityName } from '../signal/aiRelevance';
 
 // Connectors
 import { fetchAnthropicNews } from '../api/anthropic';
@@ -20,10 +21,6 @@ import { fetchRssNews } from '../api/rss';
 
 // We need a Service Role key to bypass RLS for ingestion
 const MAX_ARTICLE_AGE_DAYS = 21;
-const AI_RELEVANCE_PATTERN = new RegExp(
-  String.raw`\b(ai|ai agents?|agentic|autonomous agents?|chatgpt|claude|gemini|gpt|llm|model|inference|machine learning|deep learning|artificial intelligence|generative ai|openai|anthropic|mistral|llama|deepseek|neural|robotics|gpu|accelerated computing)\b`,
-  'i'
-);
 
 const getSupabase = () => {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -121,18 +118,18 @@ export async function runIngestionPipeline() {
           }
           if (found) {
             detectedEntities.push({
-              name: entity.entity_name,
+              name: normalizeEntityName(entity.entity_name),
               type: entity.entity_type,
               confidence: 0.9 // Base confidence
             });
             // Update article fields dynamically based on priority
             if (entity.entity_type === 'company' && !article.company) {
-              article.company = entity.entity_name;
-              if (!article.relatedCompanies.includes(entity.entity_name)) {
-                article.relatedCompanies.push(entity.entity_name);
+                article.company = normalizeEntityName(entity.entity_name);
+              if (!article.relatedCompanies.includes(normalizeEntityName(entity.entity_name))) {
+                article.relatedCompanies.push(normalizeEntityName(entity.entity_name));
               }
-              if (!article.signalTags.includes(entity.entity_name)) {
-                article.signalTags.push(entity.entity_name);
+              if (!article.signalTags.includes(normalizeEntityName(entity.entity_name))) {
+                article.signalTags.push(normalizeEntityName(entity.entity_name));
               }
             } else if (entity.entity_type === 'model' && !article.modelName) {
               article.modelName = entity.entity_name;
@@ -145,6 +142,15 @@ export async function runIngestionPipeline() {
             }
           }
         }
+
+        const relevance = assessAiRelevance(article);
+        article.aiRelevanceScore = relevance.score;
+        article.aiRelevanceReason = relevance.reason;
+        article.isAiFirst = relevance.isAiFirst;
+        article.homepageVisibilityReason = getHomepageVisibilityReason(article);
+        article.signalTags = Array.from(new Set([...article.signalTags, ...relevance.matchedSignals].map(normalizeEntityName)));
+        article.relatedCompanies = Array.from(new Set(article.relatedCompanies.map(normalizeEntityName)));
+        article.confidenceScore = Math.max(0, Math.min(100, article.confidenceScore + (relevance.score >= 70 ? 2 : relevance.score >= 45 ? -8 : -20)));
 
         // Deduplication & Clustering
         // Simple cluster strategy: URL match in recent 24h
@@ -168,6 +174,10 @@ export async function runIngestionPipeline() {
               is_primary_source: article.isPrimarySource,
               is_corroborated: article.isCorroborated,
               is_speculative: article.isSpeculative,
+              ai_relevance_score: article.aiRelevanceScore,
+              ai_relevance_reason: article.aiRelevanceReason,
+              homepage_visibility_reason: article.homepageVisibilityReason,
+              is_ai_first: article.isAiFirst,
             })
             .eq('id', existing.id);
           totalUpdated++;
@@ -212,6 +222,10 @@ export async function runIngestionPipeline() {
             impact_score: article.impactScore,
             signal_score: article.signalScore,
             confidence_score: article.confidenceScore,
+            ai_relevance_score: article.aiRelevanceScore,
+            ai_relevance_reason: article.aiRelevanceReason,
+            homepage_visibility_reason: article.homepageVisibilityReason,
+            is_ai_first: article.isAiFirst,
             source_count: article.sourceCount,
             signal_tags: article.signalTags,
             why_it_matters: article.whyItMatters,
@@ -327,7 +341,7 @@ export async function runIngestionPipeline() {
 
 function isFreshRenderableRawItem(item: { title?: string; summary?: string; url?: string; publishedAt?: string }) {
   if (!item.title || !item.url || !item.publishedAt) return false;
-  if (!AI_RELEVANCE_PATTERN.test(`${item.title} ${item.summary || ''}`)) return false;
+  if (!isFreshAiRelevantRawItem({ title: item.title, summary: item.summary })) return false;
 
   try {
     const parsedUrl = new URL(item.url);

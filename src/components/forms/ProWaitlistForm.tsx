@@ -4,34 +4,13 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
+import { useLeadForm } from "@/hooks/useLeadForm"
 
 export function ProWaitlistForm() {
-  const [status, setStatus] = React.useState<"idle" | "loading" | "success" | "error">("idle")
-  const [message, setMessage] = React.useState("")
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setStatus("loading")
-    setMessage("")
-
-    const form = new FormData(event.currentTarget)
-    const response = await fetch("/api/pro-waitlist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
-    })
-    const result = (await response.json().catch(() => ({}))) as { error?: string }
-
-    if (!response.ok) {
-      setStatus("error")
-      setMessage(result.error || "Could not join waitlist.")
-      return
-    }
-
-    event.currentTarget.reset()
-    setStatus("success")
-    setMessage("You're on the AIFreshWire Pro waitlist.")
-  }
+  const { handleSubmit, isLoading, message, status } = useLeadForm({
+    endpoint: "/api/pro-waitlist",
+    successMessage: "You're on the AIFreshWire Pro waitlist.",
+  })
 
   return (
     <form onSubmit={handleSubmit} className="glass-panel rounded-lg p-5 sm:p-6">
@@ -48,8 +27,8 @@ export function ProWaitlistForm() {
         />
       </label>
       {message && <p className={`mt-4 text-sm ${status === "error" ? "text-red-300" : "text-signal-green"}`}>{message}</p>}
-      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={status === "loading"}>
-        {status === "loading" ? "Joining..." : "Join the Pro Waitlist"}
+      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={isLoading}>
+        {isLoading ? "Joining..." : "Join the Pro Waitlist"}
       </Button>
     </form>
   )

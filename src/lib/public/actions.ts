@@ -15,6 +15,7 @@ export async function fetchMoreArticles(lastPublishedAt: string | null, limit: n
       .not('source_url', 'is', null)
       .neq('raw_provider', 'fallback')
       .or('confidence_score.gte.50,is_featured.eq.true')
+      .gte('ai_relevance_score', 70)
       .order('published_at', { ascending: false })
       .limit(limit * 4);
 

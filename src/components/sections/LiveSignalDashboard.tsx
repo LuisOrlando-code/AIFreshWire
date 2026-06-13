@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Radio, TrendingUp, ShieldCheck, Clock, AlertTriangle } from "lucide-react"
+import { Radio, TrendingUp, Clock, AlertTriangle } from "lucide-react"
 import Link from 'next/link';
 import { Card } from "@/components/ui/Card"
 import { Badge } from "@/components/ui/Badge"
@@ -12,13 +12,6 @@ interface LiveSignalDashboardProps {
     newLastHour: number;
   };
   topics: string[];
-  health: {
-    officialActive: boolean;
-    researchActive: boolean;
-    developerActive: boolean;
-    newsroomActive: boolean;
-    totalCount: number;
-  };
 }
 
 function timeAgo(dateStr: string) {
@@ -31,12 +24,12 @@ function timeAgo(dateStr: string) {
   return 'stale data';
 }
 
-export function LiveSignalDashboard({ metrics, topics, health }: LiveSignalDashboardProps) {
+export function LiveSignalDashboard({ metrics, topics }: LiveSignalDashboardProps) {
   // eslint-disable-next-line react-hooks/purity
   const isStale = Date.now() - new Date(metrics.lastUpdated).getTime() > 60 * 60 * 1000;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       {/* Live Status */}
       <Card className="p-5 flex flex-col gap-4 border-signal-cyan/20 bg-surface-elevated/50 backdrop-blur-sm">
         <div className="flex items-center justify-between">
@@ -91,32 +84,6 @@ export function LiveSignalDashboard({ metrics, topics, health }: LiveSignalDashb
               </Badge>
             </Link>
           ))}
-        </div>
-      </Card>
-
-      {/* Source Health */}
-      <Card className="p-5 flex flex-col gap-4 bg-surface-elevated/50 backdrop-blur-sm">
-        <div className="flex items-center gap-2 text-foreground">
-          <ShieldCheck className="h-4 w-4 text-signal-green" />
-          <h3 className="font-mono text-sm font-bold uppercase tracking-wider">Source Health</h3>
-        </div>
-        <div className="grid grid-cols-2 gap-y-3 gap-x-4 mt-1">
-          <div className="flex items-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${health.officialActive ? 'bg-signal-green' : 'bg-foreground-muted'}`} />
-            <span className="text-foreground-muted">Official Feeds</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${health.researchActive ? 'bg-signal-green' : 'bg-foreground-muted'}`} />
-            <span className="text-foreground-muted">Research APIs</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${health.developerActive ? 'bg-signal-green' : 'bg-foreground-muted'}`} />
-            <span className="text-foreground-muted">Developer Feeds</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${health.newsroomActive ? 'bg-signal-green' : 'bg-foreground-muted'}`} />
-            <span className="text-foreground-muted">Newsroom APIs</span>
-          </div>
         </div>
       </Card>
     </div>

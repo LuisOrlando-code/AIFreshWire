@@ -63,20 +63,19 @@ export async function createSponsoredSignal(formData: FormData) {
     source_type: "official",
     category,
     published_at: new Date().toISOString(),
-    raw_provider: "sponsor",
-    confidence_score: 100,
-    impact_score: 100,
-    signal_score: 100,
+    raw_provider: "rss",
+    confidence_score: 50,
+    impact_score: 0,
+    signal_score: 0,
     is_sponsored: true,
     sponsor_name: sponsorName,
-    is_featured: true, // pin it to the top!
+    sponsorship_disclosure: "Partner Placement. Paid placement can buy visibility, not fake authority. Signal Score and Confidence Score remain editorial/truth-layer fields.",
+    ai_relevance_score: 50,
+    ai_relevance_reason: "Partner placement requires editorial review before it can qualify as a main-feed AI story.",
+    homepage_visibility_reason: "Hidden from main feed until manually reviewed for AI relevance.",
+    is_ai_first: false,
+    is_featured: false,
   };
-
-  // Ensure this new sponsored signal takes the exclusive top spot
-  await supabaseAdmin
-    .from("ai_articles")
-    .update({ is_featured: false })
-    .eq("is_featured", true);
 
   const { error } = await supabaseAdmin.from("ai_articles").insert(payload);
 

@@ -63,11 +63,11 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
         </div>
 
         <h1 className="mb-6 max-w-4xl text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-bold leading-[1.05] tracking-tight text-foreground font-display">
-          The AI Signal Layer &mdash; Ranked, Verified, Updated Live
+          Latest AI News, Ranked by What Matters
         </h1>
 
         <p className="mb-8 text-base sm:text-lg text-foreground-secondary leading-relaxed max-w-xl">
-          AIFreshWire tracks model releases, research papers, tools, and policy shifts &mdash; filtering the noise to deliver source-bound intelligence for decision-makers.
+          AIFreshWire tracks model releases, AI company moves, research papers, tools, funding, and policy shifts &mdash; then ranks each story by source evidence, Signal Score, and Confidence Score.
         </p>
 
         {/* Horizontal Live Signal Bar */}
@@ -179,7 +179,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                       {leadArticle.sourceName.charAt(0)}
                     </div>
                     <span className="font-medium text-foreground-secondary">{leadArticle.sourceName}</span>
-                    <span className="text-foreground-muted">•</span>
+                    <span className="text-foreground-muted">/</span>
                     <span className="text-foreground-muted">{timeAgo(leadArticle.publishedAt, renderedAt)}</span>
                   </div>
                   <a
@@ -218,7 +218,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                       </div>
                       <div className="mt-2 flex items-center gap-2 text-[10px] text-foreground-muted uppercase tracking-wide">
                         <span>{article.sourceName}</span>
-                        <span>•</span>
+                        <span>/</span>
                         <span>{timeAgo(article.publishedAt, renderedAt)}</span>
                       </div>
                     </Link>

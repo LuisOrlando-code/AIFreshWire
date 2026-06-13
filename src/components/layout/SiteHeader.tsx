@@ -22,11 +22,6 @@ export function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false)
   const pathname = usePathname()
 
-  // Close menu when route changes
-  React.useEffect(() => {
-    setIsMenuOpen(false)
-  }, [pathname])
-
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border-subtle bg-background/80 backdrop-blur-md">

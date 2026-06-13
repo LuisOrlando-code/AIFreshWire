@@ -43,8 +43,7 @@ export default async function Home() {
             <div className="lg:col-span-6">
               <LiveSignalDashboard 
                 metrics={liveMetrics} 
-                topics={risingTopics} 
-                health={sourceHealth} 
+                topics={risingTopics}
               />
             </div>
             <div className="lg:col-span-3">

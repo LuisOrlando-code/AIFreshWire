@@ -6,6 +6,7 @@ import { Metadata } from 'next';
 import { requireAdminUser } from '@/lib/admin/auth';
 import { AdminSignOutButton } from '@/components/admin/AdminSignOutButton';
 import { RunIngestButton } from './RunIngestButton';
+import { isAiRelevantArticle, mapArticleRow } from '@/lib/data/fetchFromSupabase';
 
 export const metadata: Metadata = {
   title: 'Source Health - AIFreshWire Admin',
@@ -37,6 +38,20 @@ type FetchRunsClient = {
   };
 };
 
+type ArticleQaRow = ReturnType<typeof mapArticleRow>;
+
+type ArticleQaClient = {
+  from: (table: 'ai_articles') => {
+    select: (columns: string) => {
+      not: (column: string, operator: string, value: null) => {
+        order: (column: string, options: { ascending: boolean }) => {
+          limit: (count: number) => Promise<{ data: unknown[] | null }>;
+        };
+      };
+    };
+  };
+};
+
 export default async function AdminSourceHealth() {
   await requireAdminUser();
   const db = supabaseAdmin as unknown as FetchRunsClient;
@@ -48,6 +63,16 @@ export default async function AdminSourceHealth() {
     .limit(50);
     
   const runs = (runsData || []) as FetchRunRow[];
+  const articleDb = supabaseAdmin as unknown as ArticleQaClient;
+
+  const { data: articleQaData } = await articleDb
+    .from('ai_articles')
+    .select('*')
+    .not('source_url', 'is', null)
+    .order('published_at', { ascending: false })
+    .limit(60);
+
+  const articleQaRows: ArticleQaRow[] = (articleQaData || []).map(mapArticleRow);
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-6xl">
@@ -88,7 +113,66 @@ export default async function AdminSourceHealth() {
       </div>
 
       <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden">
+        <div className="border-b border-border-subtle px-6 py-4">
+          <h2 className="text-lg font-bold text-foreground">Content Relevance QA</h2>
+          <p className="mt-1 text-sm text-foreground-secondary">
+            Shows whether each recent article is eligible for homepage rendering and why weaker stories are suppressed.
+          </p>
+        </div>
+        <div className="overflow-x-auto border-b border-border-subtle">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-elevated text-xs uppercase tracking-wider text-foreground-muted">
+              <tr>
+                <th className="px-6 py-4 font-bold">Headline</th>
+                <th className="px-6 py-4 font-bold">Source</th>
+                <th className="px-6 py-4 font-bold">Category</th>
+                <th className="px-6 py-4 font-bold">AI Relevance</th>
+                <th className="px-6 py-4 font-bold">Signal</th>
+                <th className="px-6 py-4 font-bold">Confidence</th>
+                <th className="px-6 py-4 font-bold">Verification</th>
+                <th className="px-6 py-4 font-bold">Homepage</th>
+                <th className="px-6 py-4 font-bold">Reason</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {articleQaRows.map((article) => {
+                const rendered = isAiRelevantArticle(article);
+
+                return (
+                  <tr key={article.id} className="transition-colors hover:bg-surface-elevated/50">
+                    <td className="max-w-sm px-6 py-4 font-medium text-foreground">{article.title}</td>
+                    <td className="px-6 py-4 text-foreground-secondary">{article.sourceName}</td>
+                    <td className="px-6 py-4 text-xs uppercase tracking-wider text-signal-cyan">{article.category}</td>
+                    <td className="px-6 py-4 font-mono">{article.aiRelevanceScore}</td>
+                    <td className="px-6 py-4 font-mono">{article.signalScore}</td>
+                    <td className="px-6 py-4 font-mono">{article.confidenceScore}</td>
+                    <td className="px-6 py-4 text-xs text-foreground-secondary">{article.verificationStatus || 'unverified'}</td>
+                    <td className="px-6 py-4">
+                      <span className={`rounded px-2 py-1 text-xs font-bold ${rendered ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                        {rendered ? 'Rendered' : 'Hidden'}
+                      </span>
+                    </td>
+                    <td className="max-w-md px-6 py-4 text-xs leading-5 text-foreground-muted">
+                      {article.homepageVisibilityReason || article.aiRelevanceReason || '-'}
+                    </td>
+                  </tr>
+                );
+              })}
+              {articleQaRows.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-6 py-8 text-center text-foreground-muted italic">
+                    No article QA rows found yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
         <div className="overflow-x-auto">
+          <div className="border-b border-border-subtle px-6 py-4">
+            <h2 className="text-lg font-bold text-foreground">Fetch Run Logs</h2>
+          </div>
           <table className="w-full text-sm text-left">
             <thead className="bg-surface-elevated text-foreground-muted text-xs uppercase tracking-wider">
               <tr>

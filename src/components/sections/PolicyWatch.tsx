@@ -1,16 +1,17 @@
 import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
+import { WatchlistEmptyState } from "@/components/sections/WatchlistEmptyState"
 import { AiNewsArticle } from "@/lib/types/ai-news"
 
 export function PolicyWatch({ articles }: { articles: AiNewsArticle[] }) {
   const policy = articles.filter(a => a.category === 'policy' || a.rawProvider === 'guardian').slice(0, 4)
 
-  if (policy.length === 0) return null
-
   return (
     <DashboardCard title="Policy Watch">
       <div className="flex flex-col gap-4 mt-2">
-        {policy.map(article => (
+        {policy.length === 0 ? (
+          <WatchlistEmptyState label="No policy stories have cleared the relevance filter yet." />
+        ) : policy.map(article => (
           <div key={article.id} className="flex flex-col gap-1 border-b border-border-subtle pb-3 last:border-0 last:pb-0">
             <h4 className="text-sm font-bold text-foreground hover:text-signal-cyan transition-colors">
               <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>

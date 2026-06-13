@@ -4,37 +4,16 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
+import { useLeadForm } from "@/hooks/useLeadForm"
 
 const inputClass = "mt-2 bg-background-secondary"
 const textareaClass = "mt-2 min-h-28 w-full rounded-md border border-border-subtle bg-background-secondary px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-cyan"
 
 export function B2BInquiryForm() {
-  const [status, setStatus] = React.useState<"idle" | "loading" | "success" | "error">("idle")
-  const [message, setMessage] = React.useState("")
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setStatus("loading")
-    setMessage("")
-
-    const form = new FormData(event.currentTarget)
-    const response = await fetch("/api/b2b-inquiry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
-    })
-    const result = (await response.json().catch(() => ({}))) as { error?: string }
-
-    if (!response.ok) {
-      setStatus("error")
-      setMessage(result.error || "Could not send request.")
-      return
-    }
-
-    event.currentTarget.reset()
-    setStatus("success")
-    setMessage("B2B access request received.")
-  }
+  const { handleSubmit, isLoading, message, status } = useLeadForm({
+    endpoint: "/api/b2b-inquiry",
+    successMessage: "B2B access request received.",
+  })
 
   return (
     <form onSubmit={handleSubmit} className="glass-panel rounded-lg p-5 sm:p-6">
@@ -62,8 +41,8 @@ export function B2BInquiryForm() {
         <textarea name="message" className={textareaClass} placeholder="Delivery preferences, topics, team context..." />
       </label>
       {message && <p className={`mt-4 text-sm ${status === "error" ? "text-red-300" : "text-signal-green"}`}>{message}</p>}
-      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={status === "loading"}>
-        {status === "loading" ? "Sending..." : "Request B2B Access"}
+      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={isLoading}>
+        {isLoading ? "Sending..." : "Request B2B Access"}
       </Button>
     </form>
   )

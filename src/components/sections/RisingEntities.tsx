@@ -2,7 +2,7 @@ import * as React from "react"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { Activity, TrendingUp } from "lucide-react"
 
-export function RisingEntities({ entities }: { entities: { name: string; type: string; velocity: string; count: number }[] }) {
+export function RisingEntities({ entities }: { entities: { name: string; type: string; velocity: string; count: number; reason?: string }[] }) {
 
   return (
     <DashboardCard className="border-border-subtle h-full">
@@ -32,10 +32,13 @@ export function RisingEntities({ entities }: { entities: { name: string; type: s
                   <div className="flex items-center gap-1.5">
                     {isHighVelocity && <TrendingUp className="w-3 h-3 text-signal-green" />}
                     <span className={`text-[10px] font-mono ${isHighVelocity ? 'text-signal-green' : 'text-foreground-muted'}`}>
-                      +{entity.velocity} mentions
+                      {entity.velocity}
                     </span>
                   </div>
                 </div>
+                <p className="text-[11px] leading-4 text-foreground-muted">
+                  {entity.reason || `${entity.name} is rising from source-backed AI coverage.`}
+                </p>
                 {/* Velocity Bar */}
                 <div className="w-full h-1.5 bg-surface-elevated rounded-full overflow-hidden">
                   <div 

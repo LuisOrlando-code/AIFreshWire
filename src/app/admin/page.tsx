@@ -13,7 +13,7 @@ import { requireAdminUser } from "@/lib/admin/auth"
 import { supabaseAdmin } from "@/lib/supabase/client"
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | SIGNAL//26",
+  title: "Admin Dashboard | AIFreshWire",
   robots: {
     index: false,
     follow: false,
@@ -75,8 +75,17 @@ type ToolSubmission = {
   created_at: string | null
 }
 
+type AdminArticleRow = {
+  id: string
+  title: string
+  source_name: string
+  category: string
+  is_featured: boolean | null
+  published_at: string | null
+}
+
 function fmt(dt: string | null) {
-  return dt ? new Date(dt).toLocaleString() : "—"
+  return dt ? new Date(dt).toLocaleString() : "-"
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -134,7 +143,7 @@ export default async function AdminDashboardPage({
   let proRows: ProWaitlist[] = []
   let b2bRows: B2BInquiry[] = []
   let toolRows: ToolSubmission[] = []
-  let articleRows: any[] = []
+  let articleRows: AdminArticleRow[] = []
 
   if (activeTab === "sponsor") {
     const { data } = await supabaseAdmin
@@ -166,7 +175,7 @@ export default async function AdminDashboardPage({
       .select("id,title,source_name,category,is_featured,published_at")
       .order("published_at", { ascending: false })
       .limit(100)
-    articleRows = data || []
+    articleRows = (data || []) as AdminArticleRow[]
   }
 
   const activeSubscribers = subscribers.filter((s) => s.status === "active").length
@@ -301,7 +310,7 @@ export default async function AdminDashboardPage({
           <>
             <div className="border-b border-border-subtle bg-surface-elevated/50 px-5 py-4">
               <h2 className="text-lg font-bold text-foreground">Sponsor inquiries</h2>
-              <p className="text-sm text-foreground-secondary">Companies interested in sponsoring SIGNAL//26.</p>
+              <p className="text-sm text-foreground-secondary">Companies interested in sponsoring AIFreshWire.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -323,7 +332,7 @@ export default async function AdminDashboardPage({
                       <td className="px-5 py-4 text-foreground-secondary">{s.name}</td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.email}</td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.campaign_goal}</td>
-                      <td className="px-5 py-4 text-foreground-secondary">{s.budget_range || "—"}</td>
+                      <td className="px-5 py-4 text-foreground-secondary">{s.budget_range || "-"}</td>
                       <td className="px-5 py-4"><StatusBadge status={s.status} /></td>
                       <td className="px-5 py-4 text-xs text-foreground-muted">{fmt(s.created_at)}</td>
                     </tr>
@@ -341,7 +350,7 @@ export default async function AdminDashboardPage({
           <>
             <div className="border-b border-border-subtle bg-surface-elevated/50 px-5 py-4">
               <h2 className="text-lg font-bold text-foreground">Pro waitlist</h2>
-              <p className="text-sm text-foreground-secondary">Users who signed up for early access to SIGNAL//26 Pro.</p>
+              <p className="text-sm text-foreground-secondary">Users who signed up for early access to AIFreshWire Pro.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -356,7 +365,7 @@ export default async function AdminDashboardPage({
                   {proRows.map((s) => (
                     <tr key={s.id} className="transition-colors hover:bg-surface-elevated/40">
                       <td className="px-5 py-4 font-medium text-foreground">{s.email}</td>
-                      <td className="px-5 py-4 text-foreground-secondary">{s.use_case || "—"}</td>
+                      <td className="px-5 py-4 text-foreground-secondary">{s.use_case || "-"}</td>
                       <td className="px-5 py-4 text-xs text-foreground-muted">{fmt(s.created_at)}</td>
                     </tr>
                   ))}
@@ -373,7 +382,7 @@ export default async function AdminDashboardPage({
           <>
             <div className="border-b border-border-subtle bg-surface-elevated/50 px-5 py-4">
               <h2 className="text-lg font-bold text-foreground">B2B inquiries</h2>
-              <p className="text-sm text-foreground-secondary">Teams and enterprises interested in SIGNAL//26 Intelligence.</p>
+              <p className="text-sm text-foreground-secondary">Teams and enterprises interested in AIFreshWire Intelligence.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -396,8 +405,8 @@ export default async function AdminDashboardPage({
                       <td className="px-5 py-4 text-foreground-secondary">{s.name}</td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.email}</td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.use_case}</td>
-                      <td className="px-5 py-4 text-foreground-secondary">{s.team_size || "—"}</td>
-                      <td className="px-5 py-4 text-foreground-secondary">{s.budget_range || "—"}</td>
+                      <td className="px-5 py-4 text-foreground-secondary">{s.team_size || "-"}</td>
+                      <td className="px-5 py-4 text-foreground-secondary">{s.budget_range || "-"}</td>
                       <td className="px-5 py-4"><StatusBadge status={s.status} /></td>
                       <td className="px-5 py-4 text-xs text-foreground-muted">{fmt(s.created_at)}</td>
                     </tr>
@@ -415,7 +424,7 @@ export default async function AdminDashboardPage({
           <>
             <div className="border-b border-border-subtle bg-surface-elevated/50 px-5 py-4">
               <h2 className="text-lg font-bold text-foreground">Tool submissions</h2>
-              <p className="text-sm text-foreground-secondary">AI tools submitted for listing on SIGNAL//26.</p>
+              <p className="text-sm text-foreground-secondary">AI tools submitted for listing on AIFreshWire.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -485,7 +494,7 @@ export default async function AdminDashboardPage({
                   {articleRows.map((s) => (
                     <tr key={s.id} className="transition-colors hover:bg-surface-elevated/40">
                       <td className="px-5 py-4">
-                        <FeatureButton id={s.id} isFeatured={s.is_featured} />
+                        <FeatureButton id={s.id} isFeatured={s.is_featured === true} />
                       </td>
                       <td className="px-5 py-4 font-medium text-foreground">{s.title}</td>
                       <td className="px-5 py-4 text-foreground-secondary">{s.source_name}</td>

@@ -18,8 +18,8 @@ export function NewsletterGenerator() {
       try {
         const result = await generateNewsletter();
         setContent(result);
-      } catch (e: any) {
-        setError(e.message || "Failed to generate newsletter.");
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : "Failed to generate newsletter.");
       }
     });
   };
@@ -41,7 +41,7 @@ export function NewsletterGenerator() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-foreground">Automated Newsletter</h2>
-            <p className="text-sm text-foreground-muted">Generate a markdown briefing from this week's top signals.</p>
+            <p className="text-sm text-foreground-muted">Generate a markdown briefing from this week&apos;s top signals.</p>
           </div>
         </div>
 

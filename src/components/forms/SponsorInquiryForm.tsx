@@ -4,38 +4,17 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
+import { useLeadForm } from "@/hooks/useLeadForm"
 
 const inputClass = "mt-2 bg-background-secondary"
 const fieldLabel = "text-sm font-medium text-foreground-secondary"
 const textareaClass = "mt-2 min-h-28 w-full rounded-md border border-border-subtle bg-background-secondary px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-cyan"
 
 export function SponsorInquiryForm() {
-  const [status, setStatus] = React.useState<"idle" | "loading" | "success" | "error">("idle")
-  const [message, setMessage] = React.useState("")
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setStatus("loading")
-    setMessage("")
-
-    const form = new FormData(event.currentTarget)
-    const response = await fetch("/api/sponsor-inquiry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
-    })
-    const result = (await response.json().catch(() => ({}))) as { error?: string }
-
-    if (!response.ok) {
-      setStatus("error")
-      setMessage(result.error || "Could not send inquiry.")
-      return
-    }
-
-    event.currentTarget.reset()
-    setStatus("success")
-    setMessage("Sponsorship inquiry received. We'll follow up with placement details.")
-  }
+  const { handleSubmit, isLoading, message, status } = useLeadForm({
+    endpoint: "/api/sponsor-inquiry",
+    successMessage: "Sponsorship inquiry received. We'll follow up with placement details.",
+  })
 
   return (
     <form onSubmit={handleSubmit} className="glass-panel rounded-lg p-5 sm:p-6">
@@ -61,8 +40,8 @@ export function SponsorInquiryForm() {
         <textarea name="message" className={textareaClass} placeholder="Tell us what you want to promote and when." />
       </label>
       {message && <p className={`mt-4 text-sm ${status === "error" ? "text-red-300" : "text-signal-green"}`}>{message}</p>}
-      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={status === "loading"}>
-        {status === "loading" ? "Sending..." : "Request Sponsorship Info"}
+      <Button type="submit" variant="cyan" size="lg" className="mt-5 w-full font-bold" disabled={isLoading}>
+        {isLoading ? "Sending..." : "Request Sponsorship Info"}
       </Button>
     </form>
   )

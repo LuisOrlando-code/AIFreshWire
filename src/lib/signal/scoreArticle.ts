@@ -64,7 +64,20 @@ export function calculateConfidenceScore(article: Partial<AiNewsArticle>): numbe
     score += Math.min(30, article.sourceCount * 5);
   }
 
-  // 4. Stale Data Penalty (negative)
+  // 4. AI relevance variance. Strong source quality is not enough if the AI angle is weak.
+  if (typeof article.aiRelevanceScore === 'number') {
+    if (article.aiRelevanceScore >= 85) score += 6;
+    else if (article.aiRelevanceScore >= 70) score += 2;
+    else if (article.aiRelevanceScore >= 45) score -= 10;
+    else score -= 24;
+  }
+
+  // 5. Article specificity variance.
+  const specificityText = [article.title, article.summary, article.dek, article.modelName, article.company].filter(Boolean).join(' ');
+  if (specificityText.length > 220) score += 4;
+  if (!article.modelName && !article.company && article.sourceType !== 'research') score -= 6;
+
+  // 6. Stale Data Penalty (negative)
   if (article.publishedAt) {
     const ageHours = (Date.now() - new Date(article.publishedAt).getTime()) / (1000 * 60 * 60);
     if (ageHours > 72) {

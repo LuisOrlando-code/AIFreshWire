@@ -83,6 +83,8 @@ export type Database = {
       ai_articles: {
         Row: {
           category: string
+          ai_relevance_reason: string | null
+          ai_relevance_score: number
           company: string | null
           confidence_score: number | null
           created_at: string | null
@@ -96,7 +98,9 @@ export type Database = {
           is_sponsored: boolean
           is_speculative: boolean | null
           is_featured: boolean | null
+          is_ai_first: boolean
           key_takeaways: string[] | null
+          homepage_visibility_reason: string | null
           last_checked_at: string | null
           model_name: string | null
           published_at: string
@@ -123,6 +127,8 @@ export type Database = {
         }
         Insert: {
           category: string
+          ai_relevance_reason?: string | null
+          ai_relevance_score?: number
           company?: string | null
           confidence_score?: number | null
           created_at?: string | null
@@ -136,7 +142,9 @@ export type Database = {
           is_sponsored?: boolean
           is_speculative?: boolean | null
           is_featured?: boolean | null
+          is_ai_first?: boolean
           key_takeaways?: string[] | null
+          homepage_visibility_reason?: string | null
           last_checked_at?: string | null
           model_name?: string | null
           published_at: string
@@ -163,6 +171,8 @@ export type Database = {
         }
         Update: {
           category?: string
+          ai_relevance_reason?: string | null
+          ai_relevance_score?: number
           company?: string | null
           confidence_score?: number | null
           created_at?: string | null
@@ -176,7 +186,9 @@ export type Database = {
           is_sponsored?: boolean
           is_speculative?: boolean | null
           is_featured?: boolean | null
+          is_ai_first?: boolean
           key_takeaways?: string[] | null
+          homepage_visibility_reason?: string | null
           last_checked_at?: string | null
           model_name?: string | null
           published_at?: string

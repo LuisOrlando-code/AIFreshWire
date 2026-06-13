@@ -1,50 +1,37 @@
 import * as React from "react"
 
-const brands = [
-  { name: "Google", style: "font-sans font-medium tracking-normal" },
-  { name: "Microsoft", style: "font-sans font-semibold tracking-tight" },
-  { name: "Meta", style: "font-sans font-bold tracking-tight" },
-  { name: "Anthropic", style: "font-sans font-normal tracking-wide" },
-  { name: "Bloomberg", style: "font-display font-bold tracking-tight uppercase text-[80%]" },
-  { name: "Reuters", style: "font-display font-bold tracking-widest uppercase text-[80%]" },
+const sourceTypes = [
+  "Official blogs",
+  "Research APIs",
+  "Developer feeds",
+  "Trusted newsrooms",
+  "Policy sources",
+  "Open-source releases",
 ]
 
 export function TrustStrip() {
   return (
-    <div className="w-full border-y border-border-subtle bg-background-secondary/50 py-5 overflow-hidden">
+    <div className="w-full border-y border-border-subtle bg-background-secondary/45 py-4">
       <div className="container mx-auto px-4 md:px-8">
-        <div className="flex flex-col items-center justify-center gap-4 md:flex-row md:gap-8">
-          <div className="flex items-center gap-4">
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">
-              Read at
-            </span>
-            <div className="hidden md:block h-4 w-[1px] bg-border-subtle"></div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-signal-cyan">
+              Sources monitored
+            </p>
+            <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+              Source checks include official blogs, research APIs, developer feeds, trusted newsrooms, policy sources, and open-source releases.
+            </p>
           </div>
 
-          {/* Desktop: static row */}
-          <div className="hidden md:flex items-center gap-8 lg:gap-10">
-            {brands.map((brand) => (
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            {sourceTypes.map((source) => (
               <span
-                key={brand.name}
-                className={`text-sm lg:text-base text-foreground-muted/50 hover:text-foreground-muted transition-colors duration-300 select-none ${brand.style}`}
+                key={source}
+                className="rounded-full border border-border-subtle bg-surface/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground-muted"
               >
-                {brand.name}
+                {source}
               </span>
             ))}
-          </div>
-
-          {/* Mobile: scrolling marquee */}
-          <div className="flex md:hidden w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-            <div className="flex shrink-0 animate-[ticker_25s_linear_infinite] items-center gap-10">
-              {[...brands, ...brands].map((brand, i) => (
-                <span
-                  key={`${brand.name}-${i}`}
-                  className={`text-sm text-foreground-muted/50 whitespace-nowrap select-none ${brand.style}`}
-                >
-                  {brand.name}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
       </div>

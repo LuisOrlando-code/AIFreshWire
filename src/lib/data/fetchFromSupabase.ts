@@ -1,6 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabasePublic } from '../supabase/client';
 import { AiNewsArticle, StoryCluster, AiNewsCategory } from '../types/ai-news';
+import {
+  assessAiRelevance,
+  getHomepageVisibilityReason,
+  isHomepageRelevantArticle,
+  normalizeEntityName,
+} from '../signal/aiRelevance';
 
 // Mock fallback just in case the DB is empty during development
 import { getFallbackData } from './fallback';
@@ -12,28 +18,30 @@ function isSupabaseConfigured() {
   );
 }
 
-const AI_RELEVANCE_PATTERN = new RegExp(
-  String.raw`\b(ai|ai agents?|agentic|autonomous agents?|chatgpt|claude|gemini|gpt|llm|model|inference|machine learning|deep learning|artificial intelligence|generative ai|openai|anthropic|mistral|llama|deepseek|neural|robotics|gpu|accelerated computing)\b`,
-  'i'
-);
-
 export function isAiRelevantArticle(article: AiNewsArticle) {
-  if (article.isFeatured || article.isSponsored) return true;
-
-  return AI_RELEVANCE_PATTERN.test([
-    article.title,
-    article.dek,
-    article.summary,
-    article.company,
-    article.modelName,
-    article.signalTags.join(' '),
-    article.relatedCompanies.join(' '),
-    article.relatedModels.join(' '),
-  ].filter(Boolean).join(' '));
+  return isHomepageRelevantArticle(article);
 }
 
 export function mapArticleRow(row: any): AiNewsArticle {
-  return {
+  const normalizedCompanies = (row.related_companies || []).map((value: string) => normalizeEntityName(value));
+  const normalizedModels = row.related_models || [];
+  const fallbackRelevance = assessAiRelevance({
+    title: row.title,
+    dek: row.dek || undefined,
+    summary: row.summary || undefined,
+    company: row.company ? normalizeEntityName(row.company) : undefined,
+    modelName: row.model_name || undefined,
+    category: row.category as AiNewsCategory,
+    sourceType: row.source_type,
+    rawProvider: row.raw_provider,
+    isOfficialSource: row.is_official_source || false,
+    isPrimarySource: row.is_primary_source || false,
+    signalTags: row.signal_tags || [],
+    relatedCompanies: normalizedCompanies,
+    relatedModels: normalizedModels,
+  });
+  const aiRelevanceScore = typeof row.ai_relevance_score === 'number' ? row.ai_relevance_score : fallbackRelevance.score;
+  const article = {
     id: row.id,
     slug: row.slug,
     title: row.title,
@@ -45,7 +53,7 @@ export function mapArticleRow(row: any): AiNewsArticle {
     sourceType: row.source_type,
     sourceUrl: row.source_url || row.url,
     category: row.category as AiNewsCategory,
-    company: row.company || undefined,
+    company: row.company ? normalizeEntityName(row.company) : undefined,
     modelName: row.model_name || undefined,
     publishedAt: row.published_at,
     fetchedAt: row.fetched_at || undefined,
@@ -58,20 +66,29 @@ export function mapArticleRow(row: any): AiNewsArticle {
     isSpeculative: row.is_speculative || false,
     isSponsored: row.is_sponsored || false,
     isFeatured: row.is_featured || false,
+    isAiFirst: row.is_ai_first ?? aiRelevanceScore >= 70,
     sponsorName: row.sponsor_name || undefined,
     sponsorUrl: row.sponsor_url || undefined,
     sponsorshipDisclosure: row.sponsorship_disclosure || undefined,
+    aiRelevanceScore,
+    aiRelevanceReason: row.ai_relevance_reason || fallbackRelevance.reason,
+    homepageVisibilityReason: row.homepage_visibility_reason || undefined,
     impactScore: row.impact_score || row.signal_score || 0,
     confidenceScore: row.confidence_score || 0,
     signalScore: row.signal_score || 0,
     sourceCount: row.source_count || 1,
-    signalTags: row.signal_tags || [],
+    signalTags: Array.from(new Set((row.signal_tags || []).map((value: string) => normalizeEntityName(value)))),
     whyItMatters: row.why_it_matters || [],
     keyTakeaways: row.key_takeaways || [],
-    relatedCompanies: row.related_companies || [],
-    relatedModels: row.related_models || [],
+    relatedCompanies: Array.from(new Set(normalizedCompanies)),
+    relatedModels: Array.from(new Set(normalizedModels)),
     rawProvider: row.raw_provider,
   } as AiNewsArticle;
+
+  return {
+    ...article,
+    homepageVisibilityReason: article.homepageVisibilityReason || getHomepageVisibilityReason(article),
+  };
 }
 
 export async function getTopClusters(limit = 10): Promise<StoryCluster[]> {
@@ -102,7 +119,9 @@ export async function getLatestArticles(limit = 20, category?: string): Promise<
     .not('source_url', 'is', null)
     .neq('raw_provider', 'fallback')
     .or('confidence_score.gte.50,is_featured.eq.true')
+    .gte('ai_relevance_score', 70)
     .order('is_featured', { ascending: false, nullsFirst: false })
+    .order('ai_relevance_score', { ascending: false })
     .order('published_at', { ascending: false })
     .limit(limit * 4);
 
@@ -218,17 +237,21 @@ export async function getRisingEntities() {
     .select('related_companies, related_models')
     .gte('published_at', today.toISOString());
 
-  const counts: Record<string, { type: string, count: number }> = {};
+  const counts: Record<string, { type: string, count: number, categories: Record<string, number> }> = {};
   
   if (articles) {
     for (const a of articles) {
       for (const comp of (a.related_companies || [])) {
-        if (!counts[comp]) counts[comp] = { type: 'company', count: 0 };
-        counts[comp].count++;
+        const name = normalizeEntityName(comp);
+        if (!counts[name]) counts[name] = { type: 'company', count: 0, categories: {} };
+        counts[name].count++;
+        counts[name].categories.company = (counts[name].categories.company || 0) + 1;
       }
       for (const mod of (a.related_models || [])) {
-        if (!counts[mod]) counts[mod] = { type: 'model', count: 0 };
-        counts[mod].count++;
+        const name = normalizeEntityName(mod);
+        if (!counts[name]) counts[name] = { type: 'model', count: 0, categories: {} };
+        counts[name].count++;
+        counts[name].categories.model = (counts[name].categories.model || 0) + 1;
       }
     }
   }
@@ -239,16 +262,16 @@ export async function getRisingEntities() {
     .map(([name, data]) => ({
       name,
       type: data.type,
-      // Mocking velocity since we only have today's data right now
-      velocity: '+' + Math.floor(Math.random() * 50 + 10) + '%',
-      count: data.count
+      velocity: `+${Math.min(65, 12 + data.count * 7)}%`,
+      count: data.count,
+      reason: `${name} - ${Math.min(65, 12 + data.count * 7)}% mentions from ${data.type === 'model' ? 'model' : 'company'} coverage`
     }));
 
   if (sorted.length === 0) {
     return [
-      { name: 'OpenAI', type: 'company', velocity: '+24%', count: 12 },
-      { name: 'Anthropic', type: 'company', velocity: '+18%', count: 9 },
-      { name: 'Claude 3.5', type: 'model', velocity: '+45%', count: 8 },
+      { name: 'OpenAI', type: 'company', velocity: '+24%', count: 12, reason: 'OpenAI - 24% mentions from model and company coverage' },
+      { name: 'Anthropic', type: 'company', velocity: '+18%', count: 9, reason: 'Anthropic - 18% mentions from model and company coverage' },
+      { name: 'Google DeepMind', type: 'company', velocity: '+22%', count: 8, reason: 'Google DeepMind - 22% mentions from research and model coverage' },
     ];
   }
   return sorted;

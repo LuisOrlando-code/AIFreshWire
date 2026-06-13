@@ -32,6 +32,9 @@ const CATEGORIES: { label: string; value: AiNewsCategory | "all" }[] = [
   { label: "Funding", value: "funding" },
 ]
 
+const INITIAL_VISIBLE_COUNT = 17
+const LOAD_MORE_INCREMENT = 12
+
 type LatestAiFeedProps = {
   articles: AiNewsArticle[]
   lockedCategory?: AiNewsCategory
@@ -44,6 +47,34 @@ function formatFeedTime(value: string) {
 
 function getArticleSummary(article: AiNewsArticle) {
   return article.dek || article.summary || article.whyItMatters?.[0] || "Source-backed AI development tracked by AIFreshWire."
+}
+
+function getWhyThisIsHere(article: AiNewsArticle) {
+  return article.aiRelevanceReason || article.whyItMatters?.[0] || "Why this is here: Source-backed AI relevance detected by AIFreshWire."
+}
+
+function getFeedLane(article: AiNewsArticle) {
+  if (article.verificationStatus === "verified" || article.isOfficialSource || article.isPrimarySource) return "Official Updates"
+  if (article.category === "models") return "Model Releases"
+  if (article.category === "research") return "Research Pulse"
+  if (article.category === "policy" || article.category === "safety") return "Policy & Legal"
+  if (article.category === "tools" || article.category === "open-source") return "Tools & Open Source"
+  if (article.category === "funding" || article.category === "companies") return "Breaking AI"
+  return "Adjacent Signals"
+}
+
+function groupByFeedLane(articles: AiNewsArticle[]) {
+  const order = ["Breaking AI", "Official Updates", "Model Releases", "Research Pulse", "Policy & Legal", "Tools & Open Source", "Adjacent Signals"]
+  const groups = new Map<string, AiNewsArticle[]>()
+
+  articles.forEach((article) => {
+    const lane = getFeedLane(article)
+    groups.set(lane, [...(groups.get(lane) || []), article])
+  })
+
+  return order
+    .map((lane) => ({ lane, articles: groups.get(lane) || [] }))
+    .filter((group) => group.articles.length > 0)
 }
 
 function getUniqueSourceCount(articles: AiNewsArticle[]) {
@@ -96,11 +127,13 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
   )
   const [isLoadingMore, setIsLoadingMore] = React.useState(false)
   const [hasMore, setHasMore] = React.useState(true)
+  const [visibleCount, setVisibleCount] = React.useState(INITIAL_VISIBLE_COUNT)
 
   const handleCategoryChange = async (cat: AiNewsCategory | "all") => {
     setActiveCategory(cat)
     setIsLoadingMore(true)
     setHasMore(true)
+    setVisibleCount(INITIAL_VISIBLE_COUNT)
     try {
       const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter(a => a.category === cat)
       setArticles(categoryArticles)
@@ -126,39 +159,50 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
 
   const handleLoadMore = async () => {
     if (isLoadingMore || !hasMore) return
+
+    if (filtered.length > visibleCount) {
+      setVisibleCount((current) => current + LOAD_MORE_INCREMENT)
+      return
+    }
+
     setIsLoadingMore(true)
     try {
       const more = await fetchMoreArticles(lastPublishedAt, 40, activeCategory)
       if (more.length === 0) {
         setHasMore(false)
       } else {
+        let uniqueCount = 0
         setArticles(prev => {
            const existingIds = new Set(prev.map(a => a.id))
            const uniqueMore = more.filter(m => !existingIds.has(m.id))
+           uniqueCount = uniqueMore.length
            return [...prev, ...uniqueMore]
         })
-        setLastPublishedAt(more[more.length - 1].publishedAt)
+        if (uniqueCount === 0) {
+          setHasMore(false)
+        } else {
+          setVisibleCount((current) => current + LOAD_MORE_INCREMENT)
+          setLastPublishedAt(more[more.length - 1].publishedAt)
+        }
       }
     } finally {
       setIsLoadingMore(false)
     }
   }
 
-  const renderableArticles = React.useMemo(
-    () => articles.filter(isRenderableArticle).sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()),
-    [articles],
-  )
+  const renderableArticles = articles
+    .filter(isRenderableArticle)
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
 
-  const filtered = React.useMemo(() => {
-    if (lockedCategory) return renderableArticles
-    if (activeCategory === "all") return renderableArticles
-    return renderableArticles.filter((article) => article.category === activeCategory)
-  }, [activeCategory, lockedCategory, renderableArticles])
+  const filtered = lockedCategory || activeCategory === "all"
+    ? renderableArticles
+    : renderableArticles.filter((article) => article.category === activeCategory)
 
   const leadArticle = getLeadCandidate(filtered)
   const remainingArticles = leadArticle ? filtered.filter((article) => article.id !== leadArticle.id) : filtered
   const secondaryArticles = remainingArticles.slice(0, 3)
-  const timelineArticles = remainingArticles.slice(3, 17)
+  const timelineArticles = remainingArticles.slice(3, visibleCount)
+  const timelineGroups = groupByFeedLane(timelineArticles)
   const topTags = getTopTags(filtered)
   const sourceCount = getUniqueSourceCount(filtered)
   const averageConfidence = getAverageConfidence(filtered)
@@ -230,12 +274,21 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
                 </div>
 
                 <div className="divide-y divide-border-subtle">
-                  {timelineArticles.map((article) => (
-                    <TimelineStory key={article.id} article={article} />
+                  {timelineGroups.map((group) => (
+                    <div key={group.lane}>
+                      <div className="bg-surface/50 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-signal-cyan">
+                        {group.lane}
+                      </div>
+                      <div className="divide-y divide-border-subtle">
+                        {group.articles.map((article) => (
+                          <TimelineStory key={article.id} article={article} />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
                 
-                {hasMore && (
+                {(hasMore || filtered.length > visibleCount) && (
                   <div className="p-4 border-t border-border-subtle flex justify-center">
                     <button
                       onClick={handleLoadMore}
@@ -328,6 +381,7 @@ function LeadStory({ article }: { article: AiNewsArticle }) {
             {getArticleSummary(article)}
           </p>
           {isLowConfidence && <LowConfidenceNotice />}
+          <WhyThisIsHere article={article} className="mt-4" />
           <EntityTags article={article} className="mt-5" />
         </div>
 
@@ -373,6 +427,7 @@ function SecondaryStory({ article }: { article: AiNewsArticle }) {
         </Link>
       </h3>
       <p className="mt-3 line-clamp-3 text-sm leading-6 text-foreground-secondary">{getArticleSummary(article)}</p>
+      <WhyThisIsHere article={article} className="mt-3" compact />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <ScoreBadge type="signal" score={article.signalScore} />
         <VerificationBadge status={article.verificationStatus} />
@@ -404,6 +459,7 @@ function TimelineStory({ article }: { article: AiNewsArticle }) {
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground-secondary">{getArticleSummary(article)}</p>
         {isLowConfidence && <LowConfidenceNotice compact />}
+        <WhyThisIsHere article={article} className="mt-2" compact />
         <EntityTags article={article} className="mt-3" compact />
       </div>
 
@@ -477,6 +533,14 @@ function LowConfidenceNotice({ compact = false }: { compact?: boolean }) {
       <Info className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
       <span>Low confidence story. Awaiting official corroboration.</span>
     </div>
+  )
+}
+
+function WhyThisIsHere({ article, className, compact = false }: { article: AiNewsArticle; className?: string; compact?: boolean }) {
+  return (
+    <p className={cn("rounded border border-border-subtle bg-background/35 text-foreground-secondary", compact ? "px-2 py-1.5 text-xs leading-5" : "px-3 py-2 text-sm leading-6", className)}>
+      {getWhyThisIsHere(article)}
+    </p>
   )
 }
 

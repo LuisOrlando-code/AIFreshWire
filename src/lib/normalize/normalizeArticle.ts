@@ -1,5 +1,6 @@
 import { AiNewsArticle, SourceType, RawProvider, VerificationStatus } from '../types/ai-news';
 import { calculateSignalScore, calculateConfidenceScore } from '../signal/scoreArticle';
+import { assessAiRelevance, normalizeEntityName } from '../signal/aiRelevance';
 import { classifyTopic, detectCompany } from './classifyTopic';
 
 /**
@@ -35,7 +36,18 @@ export function normalizeArticle({
   author?: string;
 }): AiNewsArticle {
   const category = classifyTopic(title, summary);
-  const company = detectCompany(title, summary);
+  const detectedCompany = detectCompany(title, summary);
+  const company = detectedCompany ? normalizeEntityName(detectedCompany) : undefined;
+  const relevance = assessAiRelevance({
+    title,
+    summary,
+    category,
+    company,
+    sourceType,
+    rawProvider,
+    isOfficialSource,
+    isPrimarySource,
+  });
   
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const finalId = id || `${rawProvider}-${slug.substring(0, 30)}-${Date.now()}`;
@@ -52,6 +64,8 @@ export function normalizeArticle({
     company,
     category,
     sourceCount: 1,
+    aiRelevanceScore: relevance.score,
+    isAiFirst: relevance.isAiFirst,
   };
 
   const signalScore = calculateSignalScore(partialArticle);
@@ -95,11 +109,17 @@ export function normalizeArticle({
     isPrimarySource,
     isCorroborated: false,
     isSpeculative: hasSpeculativeLanguage(title, summary),
+    isAiFirst: relevance.isAiFirst,
+    aiRelevanceScore: relevance.score,
+    aiRelevanceReason: relevance.reason,
+    homepageVisibilityReason: relevance.isAiFirst
+      ? 'Rendered on homepage'
+      : 'Hidden from homepage until stronger AI relevance appears.',
     impactScore: signalScore, // Alias for legacy components
     signalScore,
     confidenceScore,
     sourceCount: 1,
-    signalTags: [category, ...(company ? [company] : [])],
+    signalTags: [category, ...(company ? [company] : []), ...relevance.matchedSignals].filter((tag, index, list) => list.indexOf(tag) === index),
     whyItMatters: [
       `Important development in the ${category} space.`,
       company ? `Signifies a strategic move for ${company}.` : 'Impacts the broader AI ecosystem.'
