@@ -19,7 +19,7 @@ import { fetchMoreArticles } from "@/lib/public/actions"
 import { ScoreBadge } from "@/components/cards/ScoreBadge"
 import { VerificationBadge } from "@/components/cards/VerificationBadge"
 import { articleMatchesCategoryIntent } from "@/lib/signal/categoryIntent"
-import { isRenderableArticle } from "@/lib/signal/sourceEvidence"
+import { canRenderOnHomepage } from "@/lib/signal/sourceEvidence"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
 import { cn } from "@/lib/utils"
 
@@ -127,18 +127,18 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
     initialArticles.length > 0 ? initialArticles[initialArticles.length - 1].publishedAt : null
   )
   const [isLoadingMore, setIsLoadingMore] = React.useState(false)
-  const [hasMore, setHasMore] = React.useState(true)
+  const [hasMore, setHasMore] = React.useState(initialArticles.length >= INITIAL_VISIBLE_COUNT)
   const [visibleCount, setVisibleCount] = React.useState(INITIAL_VISIBLE_COUNT)
 
   const handleCategoryChange = async (cat: AiNewsCategory | "all") => {
     setActiveCategory(cat)
     setIsLoadingMore(true)
-    setHasMore(true)
     setVisibleCount(INITIAL_VISIBLE_COUNT)
     try {
       const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter((article) => articleMatchesCategoryIntent(article, cat))
       setArticles(categoryArticles)
       setLastPublishedAt(categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null)
+      setHasMore(categoryArticles.length >= INITIAL_VISIBLE_COUNT)
       
       // If we don't have many articles for this category in the initial payload, fetch some right away
       if (categoryArticles.length < 15) {
@@ -151,6 +151,9 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
               return [...prev, ...uniqueMore]
            })
            setLastPublishedAt(fetched[fetched.length - 1].publishedAt)
+           setHasMore(fetched.length >= 40)
+        } else {
+          setHasMore(categoryArticles.length >= INITIAL_VISIBLE_COUNT)
         }
       }
     } finally {
@@ -192,8 +195,17 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
   }
 
   const renderableArticles = articles
-    .filter(isRenderableArticle)
+    .filter((article) => canRenderOnHomepage(article).canRender)
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+
+  const availableCategories = React.useMemo(() => {
+    if (lockedCategory) return CATEGORIES
+
+    return CATEGORIES.filter((cat) => {
+      if (cat.value === "all") return true
+      return initialArticles.some((article) => canRenderOnHomepage(article).canRender && articleMatchesCategoryIntent(article, cat.value))
+    })
+  }, [initialArticles, lockedCategory])
 
   const filtered = lockedCategory || activeCategory === "all"
     ? renderableArticles
@@ -223,7 +235,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
 
         {!lockedCategory && (
           <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="Filter latest AI news">
-            {CATEGORIES.map((cat) => (
+            {availableCategories.map((cat) => (
               <button
                 key={cat.value}
                 type="button"

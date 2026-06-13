@@ -163,6 +163,7 @@ export function assessAiRelevance(article: RelevanceInput): RelevanceAssessment 
     matchedDirectSignals,
     matchedWeakSignals,
     category: article.category,
+    sourceType: article.sourceType,
   })
 
   return {
@@ -196,12 +197,14 @@ function buildAiRelevanceReason({
   matchedDirectSignals,
   matchedWeakSignals,
   category,
+  sourceType,
 }: {
   score: number
   matchedEntities: string[]
   matchedDirectSignals: string[]
   matchedWeakSignals: string[]
   category?: AiNewsCategory
+  sourceType?: string
 }) {
   const entityText = matchedEntities.slice(0, 2).join(" and ")
   const signalText = matchedDirectSignals.slice(0, 2).join(" and ")
@@ -210,7 +213,7 @@ function buildAiRelevanceReason({
     if (entityText && signalText) return `Why this is here: ${entityText} coverage with explicit ${signalText} relevance.`
     if (entityText) return `Why this is here: Direct coverage of ${entityText} in the AI ecosystem.`
     if (signalText) return `Why this is here: Explicit ${signalText} coverage in ${category || "AI"} news.`
-    return "Why this is here: Strong AI-first classification from source, category, and story context."
+    return `Why this is here: ${sourceType || "source-backed"} coverage categorized as ${category || "AI"} with enough direct AI context for the main feed.`
   }
 
   if (score >= ADJACENT_AI_RELEVANCE_THRESHOLD) {

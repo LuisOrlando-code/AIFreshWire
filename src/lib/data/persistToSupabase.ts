@@ -31,6 +31,7 @@ export async function persistArticles(articles: AiNewsArticle[]): Promise<void> 
       sponsor_name: a.sponsorName,
       sponsor_url: a.sponsorUrl,
       sponsorship_disclosure: a.sponsorshipDisclosure,
+      content_origin: a.contentOrigin,
       ai_relevance_score: a.aiRelevanceScore,
       ai_relevance_reason: a.aiRelevanceReason,
       homepage_visibility_reason: a.homepageVisibilityReason,

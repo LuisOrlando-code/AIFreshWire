@@ -1,7 +1,7 @@
 "use server";
 
 import { supabasePublic } from "../supabase/client";
-import { isAiRelevantArticle, mapArticleRow } from '../data/fetchFromSupabase';
+import { isHomepageRenderableArticle, mapArticleRow } from '../data/fetchFromSupabase';
 import { articleMatchesCategoryIntent, SOFT_CATEGORY_FILTERS } from '../signal/categoryIntent';
 import { AiNewsArticle } from '../types/ai-news';
 
@@ -37,7 +37,7 @@ export async function fetchMoreArticles(lastPublishedAt: string | null, limit: n
 
     const valid = data
       .map(mapArticleRow)
-      .filter((article) => isAiRelevantArticle(article) && articleMatchesCategoryIntent(article, category));
+      .filter((article) => isHomepageRenderableArticle(article) && articleMatchesCategoryIntent(article, category));
     
     // Make sure we only push unique articles if any timestamps overlap
     const existingIds = new Set(fetchedArticles.map(a => a.id));

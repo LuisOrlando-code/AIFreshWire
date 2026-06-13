@@ -64,6 +64,7 @@ export async function createSponsoredSignal(formData: FormData) {
     category,
     published_at: new Date().toISOString(),
     raw_provider: "rss",
+    content_origin: "manual-seed",
     confidence_score: 50,
     impact_score: 0,
     signal_score: 0,

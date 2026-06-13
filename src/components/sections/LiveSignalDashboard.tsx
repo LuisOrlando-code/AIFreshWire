@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/Badge"
 interface LiveSignalDashboardProps {
   metrics: {
     lastUpdated: string;
-    sourcesScanned: number;
-    trackedToday: number;
-    newLastHour: number;
+    sourcesScanned: number | null;
+    trackedToday: number | null;
+    newLastHour: number | null;
   };
   topics: string[];
 }
@@ -49,18 +49,24 @@ export function LiveSignalDashboard({ metrics, topics }: LiveSignalDashboardProp
             <span className="text-foreground-muted flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Last updated</span>
             <span className="font-mono text-foreground">{timeAgo(metrics.lastUpdated)}</span>
           </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-foreground-muted">Sources scanned</span>
-            <span className="font-mono text-foreground">{metrics.sourcesScanned}</span>
-          </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-foreground-muted">Stories today</span>
-            <span className="font-mono text-foreground">{metrics.trackedToday}</span>
-          </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-foreground-muted">New (last hour)</span>
-            <span className="font-mono text-signal-cyan">+{metrics.newLastHour}</span>
-          </div>
+          {metrics.sourcesScanned !== null && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-foreground-muted">Sources scanned</span>
+              <span className="font-mono text-foreground">{metrics.sourcesScanned}</span>
+            </div>
+          )}
+          {metrics.trackedToday !== null && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-foreground-muted">Stories today</span>
+              <span className="font-mono text-foreground">{metrics.trackedToday}</span>
+            </div>
+          )}
+          {metrics.newLastHour !== null && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-foreground-muted">New (last hour)</span>
+              <span className="font-mono text-signal-cyan">+{metrics.newLastHour}</span>
+            </div>
+          )}
         </div>
         {isStale && (
           <div className="mt-2 text-xs text-signal-orange flex items-start gap-1.5 p-2 bg-signal-orange/10 rounded">

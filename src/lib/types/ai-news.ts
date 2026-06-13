@@ -31,6 +31,12 @@ export type RawProvider =
   | 'rss'
   | 'fallback';
 
+export type ContentOrigin =
+  | 'live-ingest'
+  | 'legacy-backfill'
+  | 'manual-seed'
+  | 'fallback';
+
 export type VerificationStatus =
   | 'verified'
   | 'corroborated'
@@ -66,6 +72,7 @@ export type AiNewsArticle = {
   isSponsored?: boolean;
   isFeatured?: boolean;
   isAiFirst?: boolean;
+  contentOrigin: ContentOrigin;
   sponsorName?: string;
   sponsorUrl?: string;
   sponsorshipDisclosure?: string;

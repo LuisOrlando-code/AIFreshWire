@@ -86,6 +86,7 @@ export type Database = {
           ai_relevance_reason: string | null
           ai_relevance_score: number
           company: string | null
+          content_origin: string
           confidence_score: number | null
           created_at: string | null
           dek: string | null
@@ -130,6 +131,7 @@ export type Database = {
           ai_relevance_reason?: string | null
           ai_relevance_score?: number
           company?: string | null
+          content_origin?: string
           confidence_score?: number | null
           created_at?: string | null
           dek?: string | null
@@ -174,6 +176,7 @@ export type Database = {
           ai_relevance_reason?: string | null
           ai_relevance_score?: number
           company?: string | null
+          content_origin?: string
           confidence_score?: number | null
           created_at?: string | null
           dek?: string | null

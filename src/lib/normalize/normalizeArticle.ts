@@ -82,6 +82,7 @@ export function normalizeArticle({
     isPrimarySource,
     sourceCount: 1, // At insertion time it's 1. Dedupe/cluster will increase it.
     isSpeculative,
+    publishedAt,
   });
   const fetchedAt = new Date().toISOString();
 
@@ -110,6 +111,7 @@ export function normalizeArticle({
     isCorroborated: false,
     isSpeculative: hasSpeculativeLanguage(title, summary),
     isAiFirst: relevance.isAiFirst,
+    contentOrigin: rawProvider === 'fallback' ? 'fallback' : 'live-ingest',
     aiRelevanceScore: relevance.score,
     aiRelevanceReason: relevance.reason,
     homepageVisibilityReason: relevance.isAiFirst
@@ -143,7 +145,8 @@ function getVerificationStatus({
   isOfficialSource,
   isPrimarySource,
   sourceCount,
-  isSpeculative
+  isSpeculative,
+  publishedAt
 }: {
   confidenceScore: number;
   sourceType: SourceType;
@@ -153,13 +156,19 @@ function getVerificationStatus({
   isPrimarySource: boolean;
   sourceCount: number;
   isSpeculative: boolean;
+  publishedAt: string;
 }): VerificationStatus {
+  const publishedTime = new Date(publishedAt).getTime();
+  const ageHours = Number.isNaN(publishedTime) ? 0 : (Date.now() - publishedTime) / (1000 * 60 * 60);
+
+  if (ageHours > 24 * 14) return 'stale';
   if (!hasSourceUrl || confidenceScore < 50) return 'low-confidence';
   if (isSpeculative) return 'developing';
   
   const isCommunity = sourceType === 'developer' || sourceType === 'community' || rawProvider === 'hackernews' || rawProvider === 'github' || rawProvider === 'devto';
 
-  if (isOfficialSource || isPrimarySource || (sourceCount >= 3 && confidenceScore >= 75)) return 'verified';
+  if ((isOfficialSource || isPrimarySource) && confidenceScore >= 70) return 'verified';
+  if (sourceCount >= 3 && confidenceScore >= 75 && !isCommunity) return 'corroborated';
   if (sourceCount > 1 && !isCommunity) return 'corroborated';
   if (isCommunity) return 'community-signal';
   if (confidenceScore >= 50 && confidenceScore < 65) return 'developing';

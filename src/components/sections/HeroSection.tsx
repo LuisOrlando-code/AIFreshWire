@@ -10,9 +10,9 @@ type HeroSectionProps = {
   renderedAt: string
   metrics: {
     lastUpdated: string
-    sourcesScanned: number
-    trackedToday: number
-    newLastHour: number
+    sourcesScanned: number | null
+    trackedToday: number | null
+    newLastHour: number | null
   }
 }
 
@@ -58,8 +58,12 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
           <span>LIVE</span>
           <span className="text-foreground-muted opacity-50">/</span>
           <span>SIGNAL ACTIVE</span>
-          <span className="text-foreground-muted opacity-50">/</span>
-          <span className="text-foreground-secondary">{metrics.sourcesScanned} SOURCES</span>
+          {metrics.sourcesScanned !== null && (
+            <>
+              <span className="text-foreground-muted opacity-50">/</span>
+              <span className="text-foreground-secondary">{metrics.sourcesScanned} SOURCES</span>
+            </>
+          )}
         </div>
 
         <h1 className="mb-6 max-w-4xl text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-bold leading-[1.05] tracking-tight text-foreground font-display">
@@ -72,19 +76,25 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
 
         {/* Horizontal Live Signal Bar */}
         <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border-subtle bg-surface/30 px-5 py-3.5 max-w-xl">
-          <div className="flex flex-col">
-            <span className="font-mono text-2xl font-bold text-foreground leading-none">{metrics.trackedToday}</span>
-            <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">Tracked Today</span>
-          </div>
-          
-          <div className="h-10 w-[1px] bg-border-subtle hidden sm:block"></div>
-          
-          <div className="flex flex-col">
-            <span className="font-mono text-2xl font-bold text-signal-cyan leading-none">+{metrics.newLastHour}</span>
-            <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">New Last Hour</span>
-          </div>
+          {metrics.trackedToday !== null && (
+            <>
+              <div className="flex flex-col">
+                <span className="font-mono text-2xl font-bold text-foreground leading-none">{metrics.trackedToday}</span>
+                <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">Tracked Today</span>
+              </div>
 
-          <div className="h-10 w-[1px] bg-border-subtle hidden sm:block"></div>
+              <div className="h-10 w-[1px] bg-border-subtle hidden sm:block"></div>
+            </>
+          )}
+          
+          {metrics.newLastHour !== null && (
+            <div className="flex flex-col">
+              <span className="font-mono text-2xl font-bold text-signal-cyan leading-none">+{metrics.newLastHour}</span>
+              <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">New Last Hour</span>
+            </div>
+          )}
+
+          {metrics.newLastHour !== null && <div className="h-10 w-[1px] bg-border-subtle hidden sm:block"></div>}
 
           <div className="flex flex-col justify-center h-full pt-1">
              <div className="inline-flex items-center gap-1.5 rounded-sm bg-signal-cyan/10 px-2 py-1 text-[10px] font-mono text-signal-cyan">

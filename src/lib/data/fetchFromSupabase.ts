@@ -3,11 +3,11 @@ import { supabasePublic } from '../supabase/client';
 import { AiNewsArticle, StoryCluster, AiNewsCategory } from '../types/ai-news';
 import {
   assessAiRelevance,
-  getHomepageVisibilityReason,
   isHomepageRelevantArticle,
   normalizeEntityName,
 } from '../signal/aiRelevance';
 import { articleMatchesCategoryIntent, SOFT_CATEGORY_FILTERS } from '../signal/categoryIntent';
+import { canRenderOnHomepage } from '../signal/sourceEvidence';
 
 // Mock fallback just in case the DB is empty during development
 import { getFallbackData } from './fallback';
@@ -21,6 +21,10 @@ function isSupabaseConfigured() {
 
 export function isAiRelevantArticle(article: AiNewsArticle) {
   return isHomepageRelevantArticle(article);
+}
+
+export function isHomepageRenderableArticle(article: AiNewsArticle) {
+  return canRenderOnHomepage(article).canRender;
 }
 
 export function mapArticleRow(row: any): AiNewsArticle {
@@ -68,6 +72,7 @@ export function mapArticleRow(row: any): AiNewsArticle {
     isSponsored: row.is_sponsored || false,
     isFeatured: row.is_featured || false,
     isAiFirst: row.is_ai_first ?? aiRelevanceScore >= 70,
+    contentOrigin: row.content_origin || (row.raw_provider === 'fallback' ? 'fallback' : row.ai_relevance_reason?.startsWith('Legacy article backfill:') ? 'legacy-backfill' : 'live-ingest'),
     sponsorName: row.sponsor_name || undefined,
     sponsorUrl: row.sponsor_url || undefined,
     sponsorshipDisclosure: row.sponsorship_disclosure || undefined,
@@ -88,7 +93,7 @@ export function mapArticleRow(row: any): AiNewsArticle {
 
   return {
     ...article,
-    homepageVisibilityReason: article.homepageVisibilityReason || getHomepageVisibilityReason(article),
+    homepageVisibilityReason: canRenderOnHomepage(article).reason,
   };
 }
 
@@ -139,7 +144,7 @@ export async function getLatestArticles(limit = 20, category?: string): Promise<
 
   return data
     .map(mapArticleRow)
-    .filter((article) => isAiRelevantArticle(article) && articleMatchesCategoryIntent(article, category))
+    .filter((article) => isHomepageRenderableArticle(article) && articleMatchesCategoryIntent(article, category))
     .slice(0, limit);
 }
 
@@ -195,7 +200,7 @@ export async function searchArticles(query: string): Promise<AiNewsArticle[]> {
     if (trackingError) console.error('Error logging search event:', trackingError);
   });
 
-  return data.map(mapArticleRow).filter(isAiRelevantArticle).slice(0, 50);
+  return data.map(mapArticleRow).filter(isHomepageRenderableArticle).slice(0, 50);
 }
 
 export async function getLiveMetrics() {
@@ -208,20 +213,32 @@ export async function getLiveMetrics() {
   // Sources scanned
   const { count: sourcesScanned } = await db.from('ai_source_performance').select('*', { count: 'exact', head: true });
 
-  // Tracked today
+  // Tracked today means source-backed stories checked by the pipeline today, not all articles ever published today.
   const today = new Date();
   today.setHours(0,0,0,0);
-  const { count: trackedToday } = await supabasePublic.from('ai_articles').select('*', { count: 'exact', head: true }).gte('published_at', today.toISOString());
+  const { count: trackedToday } = await supabasePublic
+    .from('ai_articles')
+    .select('*', { count: 'exact', head: true })
+    .not('source_url', 'is', null)
+    .neq('raw_provider', 'fallback')
+    .gte('ai_relevance_score', 70)
+    .gte('fetched_at', today.toISOString());
 
   // New in last hour
   const lastHour = new Date(Date.now() - 60 * 60 * 1000);
-  const { count: newLastHour } = await supabasePublic.from('ai_articles').select('*', { count: 'exact', head: true }).gte('published_at', lastHour.toISOString());
+  const { count: newLastHour } = await supabasePublic
+    .from('ai_articles')
+    .select('*', { count: 'exact', head: true })
+    .not('source_url', 'is', null)
+    .neq('raw_provider', 'fallback')
+    .gte('ai_relevance_score', 70)
+    .gte('fetched_at', lastHour.toISOString());
 
   return {
     lastUpdated,
-    sourcesScanned: sourcesScanned || 7,
-    trackedToday: trackedToday || 0,
-    newLastHour: newLastHour || 0
+    sourcesScanned: sourcesScanned ?? null,
+    trackedToday: trackedToday ?? null,
+    newLastHour: newLastHour ?? null
   };
 }
 

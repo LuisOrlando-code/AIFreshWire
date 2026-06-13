@@ -6,7 +6,8 @@ import { Metadata } from 'next';
 import { requireAdminUser } from '@/lib/admin/auth';
 import { AdminSignOutButton } from '@/components/admin/AdminSignOutButton';
 import { RunIngestButton } from './RunIngestButton';
-import { isAiRelevantArticle, mapArticleRow } from '@/lib/data/fetchFromSupabase';
+import { mapArticleRow } from '@/lib/data/fetchFromSupabase';
+import { canRenderOnHomepage } from '@/lib/signal/sourceEvidence';
 
 export const metadata: Metadata = {
   title: 'Source Health - AIFreshWire Admin',
@@ -130,13 +131,14 @@ export default async function AdminSourceHealth() {
                 <th className="px-6 py-4 font-bold">Signal</th>
                 <th className="px-6 py-4 font-bold">Confidence</th>
                 <th className="px-6 py-4 font-bold">Verification</th>
+                <th className="px-6 py-4 font-bold">Origin</th>
                 <th className="px-6 py-4 font-bold">Homepage</th>
-                <th className="px-6 py-4 font-bold">Reason</th>
+                <th className="px-6 py-4 font-bold">Reason If Hidden</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
               {articleQaRows.map((article) => {
-                const rendered = isAiRelevantArticle(article);
+                const decision = canRenderOnHomepage(article);
 
                 return (
                   <tr key={article.id} className="transition-colors hover:bg-surface-elevated/50">
@@ -147,20 +149,21 @@ export default async function AdminSourceHealth() {
                     <td className="px-6 py-4 font-mono">{article.signalScore}</td>
                     <td className="px-6 py-4 font-mono">{article.confidenceScore}</td>
                     <td className="px-6 py-4 text-xs text-foreground-secondary">{article.verificationStatus || 'unverified'}</td>
+                    <td className="px-6 py-4 text-xs text-foreground-secondary">{article.contentOrigin}</td>
                     <td className="px-6 py-4">
-                      <span className={`rounded px-2 py-1 text-xs font-bold ${rendered ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}`}>
-                        {rendered ? 'Rendered' : 'Hidden'}
+                      <span className={`rounded px-2 py-1 text-xs font-bold ${decision.canRender ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                        {decision.canRender ? 'Rendered' : 'Hidden'}
                       </span>
                     </td>
                     <td className="max-w-md px-6 py-4 text-xs leading-5 text-foreground-muted">
-                      {article.homepageVisibilityReason || article.aiRelevanceReason || '-'}
+                      {decision.canRender ? '-' : decision.reason}
                     </td>
                   </tr>
                 );
               })}
               {articleQaRows.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-6 py-8 text-center text-foreground-muted italic">
+                  <td colSpan={10} className="px-6 py-8 text-center text-foreground-muted italic">
                     No article QA rows found yet.
                   </td>
                 </tr>

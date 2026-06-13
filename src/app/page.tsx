@@ -27,6 +27,17 @@ export default async function Home() {
     getSourceHealth(),
   ])
 
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const visibleTrackedToday = latestArticles.filter((article) => {
+    const checkedAt = article.fetchedAt || article.lastCheckedAt || article.updatedAt
+    return checkedAt ? new Date(checkedAt).getTime() >= todayStart.getTime() : false
+  }).length
+  const displayMetrics = {
+    ...liveMetrics,
+    trackedToday: liveMetrics.trackedToday !== null ? liveMetrics.trackedToday : visibleTrackedToday > 0 ? visibleTrackedToday : null,
+  }
+
   return (
     <div className="w-full flex flex-col">
       <LiveTicker articles={latestArticles} />
@@ -37,12 +48,12 @@ export default async function Home() {
         <div className="absolute top-[-20%] right-[-10%] z-0 h-[600px] w-[600px] rounded-full bg-signal-cyan/5 blur-[120px] pointer-events-none"></div>
         
         <div className="container relative z-10 mx-auto px-4 md:px-8 py-12 sm:py-16">
-          <HeroSection articles={latestArticles} metrics={liveMetrics} renderedAt={renderedAt} />
+          <HeroSection articles={latestArticles} metrics={displayMetrics} renderedAt={renderedAt} />
           
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6">
               <LiveSignalDashboard 
-                metrics={liveMetrics} 
+                metrics={displayMetrics}
                 topics={risingTopics}
               />
             </div>
