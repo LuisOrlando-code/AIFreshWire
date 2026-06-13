@@ -80,7 +80,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
             <>
               <div className="flex flex-col">
                 <span className="font-mono text-2xl font-bold text-foreground leading-none">{metrics.trackedToday}</span>
-                <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">Tracked Today</span>
+                <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">Signals Today</span>
               </div>
 
               <div className="h-10 w-[1px] bg-border-subtle hidden sm:block"></div>
@@ -90,7 +90,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
           {metrics.newLastHour !== null && (
             <div className="flex flex-col">
               <span className="font-mono text-2xl font-bold text-signal-cyan leading-none">+{metrics.newLastHour}</span>
-              <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">New Last Hour</span>
+              <span className="mt-1 text-[10px] uppercase tracking-wider text-foreground-muted">New This Hour</span>
             </div>
           )}
 
@@ -98,7 +98,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
 
           <div className="flex flex-col justify-center h-full pt-1">
              <div className="inline-flex items-center gap-1.5 rounded-sm bg-signal-cyan/10 px-2 py-1 text-[10px] font-mono text-signal-cyan">
-                Last updated {timeAgo(metrics.lastUpdated, renderedAt)}
+                Last verified {timeAgo(metrics.lastUpdated, renderedAt)}
              </div>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
           <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated/50 px-5 py-3">
             <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest text-foreground">
               <span className="h-2 w-2 animate-pulse rounded-full bg-signal-green"></span>
-              LIVE FEED
+              LIVE INTELLIGENCE PREVIEW
             </div>
             <div className="font-mono text-[10px] text-foreground-muted">
               {new Date(renderedAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })} UTC

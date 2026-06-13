@@ -52,9 +52,9 @@ export function DailyBriefing({ items, compact = false }: DailyBriefingProps) {
         </Link>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.8fr)]">
         <BriefItemCard item={lead} featured />
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {rest.map((item) => (
             <BriefItemCard key={item.id} item={item} />
           ))}
@@ -77,8 +77,8 @@ export function DailyBriefing({ items, compact = false }: DailyBriefingProps) {
 function BriefItemCard({ item, featured = false }: { item: DailyBriefItem; featured?: boolean }) {
   return (
     <article className={featured
-      ? "rounded-xl border border-signal-cyan/30 bg-[linear-gradient(135deg,rgba(0,229,255,0.12),rgba(17,24,29,0.88)_45%,rgba(5,6,8,0.98))] p-5 sm:p-6"
-      : "rounded-lg border border-border-subtle bg-surface p-4"
+      ? "rounded-xl border border-signal-cyan/30 bg-[linear-gradient(135deg,rgba(0,229,255,0.14),rgba(17,24,29,0.9)_45%,rgba(5,6,8,0.98))] p-5 shadow-2xl shadow-black/25 sm:p-7"
+      : "rounded-lg border border-border-subtle bg-surface/75 p-4"
     }>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="rounded bg-signal-cyan px-2 py-1 font-mono text-[11px] font-bold text-background">
@@ -95,14 +95,23 @@ function BriefItemCard({ item, featured = false }: { item: DailyBriefItem; featu
         </Link>
       </h3>
 
-      <p className="mt-3 text-sm leading-6 text-foreground-secondary">{item.summary}</p>
+      <p className={featured ? "mt-4 text-base leading-7 text-foreground-secondary" : "mt-2 text-sm leading-6 text-foreground-secondary"}>
+        {item.summary}
+      </p>
 
-      <div className="mt-4 grid gap-3">
-        <InsightBlock label="What changed" value={item.whatChanged.replace(/^What changed:\s*/i, "")} />
-        <InsightBlock label="Why it matters" value={item.whyItMatters} />
-        {featured && <ListBlock label="Who is affected" items={item.whoIsAffected} />}
-        <ListBlock label="What to watch next" items={item.whatToWatchNext.slice(0, featured ? 3 : 2)} />
-      </div>
+      {featured ? (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <InsightBlock label="What changed" value={item.whatChanged.replace(/^What changed:\s*/i, "")} />
+          <InsightBlock label="Why it matters" value={item.whyItMatters} />
+          <ListBlock label="What to watch next" items={item.whatToWatchNext.slice(0, 3)} />
+          <InsightBlock label="Source evidence" value={`${item.primarySourceName} with ${item.sourceCount} tracked source${item.sourceCount === 1 ? "" : "s"}.`} />
+        </div>
+      ) : (
+        <p className="mt-3 rounded-md border border-border-subtle bg-background/40 px-3 py-2 text-sm leading-6 text-foreground-secondary">
+          <span className="font-bold text-foreground">Why it matters: </span>
+          {item.whyItMatters}
+        </p>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
         <span className="text-xs text-foreground-muted">

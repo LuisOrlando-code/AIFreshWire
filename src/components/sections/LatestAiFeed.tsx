@@ -265,7 +265,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-5">
             {leadArticle && <LeadStory article={leadArticle} />}
 
@@ -318,7 +318,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="glass-panel rounded-lg p-5">
+            <div className="rounded-lg border border-border-subtle bg-surface/70 p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">
                 <Layers3 className="h-4 w-4 text-signal-cyan" />
                 Feed Snapshot
@@ -330,7 +330,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
               </div>
             </div>
 
-            <div className="glass-panel rounded-lg p-5">
+            <div className="rounded-lg border border-border-subtle bg-surface/70 p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">
                 <Sparkles className="h-4 w-4 text-signal-amber" />
                 Rising Signals
@@ -352,7 +352,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
               )}
             </div>
 
-            <div className="rounded-lg border border-signal-cyan/20 bg-signal-cyan/10 p-5">
+            <div className="rounded-lg border border-signal-cyan/20 bg-background/55 p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-signal-cyan">
                 <ShieldCheck className="h-4 w-4" />
                 Verification First
