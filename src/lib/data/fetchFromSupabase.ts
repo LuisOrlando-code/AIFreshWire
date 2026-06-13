@@ -7,6 +7,7 @@ import {
   isHomepageRelevantArticle,
   normalizeEntityName,
 } from '../signal/aiRelevance';
+import { articleMatchesCategoryIntent, SOFT_CATEGORY_FILTERS } from '../signal/categoryIntent';
 
 // Mock fallback just in case the DB is empty during development
 import { getFallbackData } from './fallback';
@@ -20,28 +21,6 @@ function isSupabaseConfigured() {
 
 export function isAiRelevantArticle(article: AiNewsArticle) {
   return isHomepageRelevantArticle(article);
-}
-
-const SOFT_CATEGORY_FILTERS = new Set(['companies', 'funding']);
-
-export function articleMatchesCategoryIntent(article: AiNewsArticle, category?: string) {
-  if (!category || category === 'all' || category === 'All') return true;
-  if (article.category === category) return true;
-
-  if (category === 'companies') {
-    return Boolean(
-      article.company ||
-      article.relatedCompanies.length > 0 ||
-      article.signalTags.some((tag) => ['OpenAI', 'Anthropic', 'Google DeepMind', 'Meta AI', 'xAI', 'Mistral', 'Perplexity', 'Nvidia', 'Hugging Face'].includes(tag))
-    );
-  }
-
-  if (category === 'funding') {
-    const text = [article.title, article.dek, article.summary, ...article.signalTags].filter(Boolean).join(' ');
-    return /\b(funding|fundraise|fundraising|raised|raise|valuation|ipo|acquisition|acquired|investment|investor|venture|series [a-z]|seed round)\b/i.test(text);
-  }
-
-  return false;
 }
 
 export function mapArticleRow(row: any): AiNewsArticle {

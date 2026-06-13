@@ -18,6 +18,7 @@ import { fetchMoreArticles } from "@/lib/public/actions"
 
 import { ScoreBadge } from "@/components/cards/ScoreBadge"
 import { VerificationBadge } from "@/components/cards/VerificationBadge"
+import { articleMatchesCategoryIntent } from "@/lib/signal/categoryIntent"
 import { isRenderableArticle } from "@/lib/signal/sourceEvidence"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
 import { cn } from "@/lib/utils"
@@ -135,7 +136,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
     setHasMore(true)
     setVisibleCount(INITIAL_VISIBLE_COUNT)
     try {
-      const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter(a => a.category === cat)
+      const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter((article) => articleMatchesCategoryIntent(article, cat))
       setArticles(categoryArticles)
       setLastPublishedAt(categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null)
       
@@ -196,7 +197,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
 
   const filtered = lockedCategory || activeCategory === "all"
     ? renderableArticles
-    : renderableArticles.filter((article) => article.category === activeCategory)
+    : renderableArticles.filter((article) => articleMatchesCategoryIntent(article, activeCategory))
 
   const leadArticle = getLeadCandidate(filtered)
   const remainingArticles = leadArticle ? filtered.filter((article) => article.id !== leadArticle.id) : filtered

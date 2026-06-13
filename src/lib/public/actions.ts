@@ -1,10 +1,9 @@
 "use server";
 
 import { supabasePublic } from "../supabase/client";
-import { articleMatchesCategoryIntent, isAiRelevantArticle, mapArticleRow } from '../data/fetchFromSupabase';
+import { isAiRelevantArticle, mapArticleRow } from '../data/fetchFromSupabase';
+import { articleMatchesCategoryIntent, SOFT_CATEGORY_FILTERS } from '../signal/categoryIntent';
 import { AiNewsArticle } from '../types/ai-news';
-
-const SOFT_CATEGORY_FILTERS = new Set(['companies', 'funding']);
 
 export async function fetchMoreArticles(lastPublishedAt: string | null, limit: number = 20, category?: string): Promise<AiNewsArticle[]> {
   let fetchedArticles: AiNewsArticle[] = [];
