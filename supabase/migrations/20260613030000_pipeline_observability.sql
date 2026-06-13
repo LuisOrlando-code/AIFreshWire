@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS public.developer_signals (
   ai_relevance_score NUMERIC(5,2) NOT NULL DEFAULT 0,
   confidence_score   NUMERIC(5,2) NOT NULL DEFAULT 0,
   promoted_to_article BOOLEAN NOT NULL DEFAULT FALSE,
-  promoted_article_id UUID REFERENCES public.ai_articles(id),
+  promoted_article_id TEXT REFERENCES public.ai_articles(id),
   signal_tags     TEXT[] DEFAULT '{}',
   raw_data        JSONB,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()

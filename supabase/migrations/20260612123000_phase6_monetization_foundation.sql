@@ -65,44 +65,52 @@ ALTER TABLE public.pro_waitlist ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.b2b_inquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tool_submissions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow public insert to sponsor_inquiries" ON public.sponsor_inquiries;
 CREATE POLICY "Allow public insert to sponsor_inquiries"
 ON public.sponsor_inquiries
 FOR INSERT
 WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public insert to pro_waitlist" ON public.pro_waitlist;
 CREATE POLICY "Allow public insert to pro_waitlist"
 ON public.pro_waitlist
 FOR INSERT
 WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public insert to b2b_inquiries" ON public.b2b_inquiries;
 CREATE POLICY "Allow public insert to b2b_inquiries"
 ON public.b2b_inquiries
 FOR INSERT
 WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow public insert to tool_submissions" ON public.tool_submissions;
 CREATE POLICY "Allow public insert to tool_submissions"
 ON public.tool_submissions
 FOR INSERT
 WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow admin read to sponsor_inquiries" ON public.sponsor_inquiries;
 CREATE POLICY "Allow admin read to sponsor_inquiries"
 ON public.sponsor_inquiries
 FOR SELECT
 TO authenticated
 USING (auth.jwt() ->> 'email' = 'info.tagdesigns@gmail.com');
 
+DROP POLICY IF EXISTS "Allow admin read to pro_waitlist" ON public.pro_waitlist;
 CREATE POLICY "Allow admin read to pro_waitlist"
 ON public.pro_waitlist
 FOR SELECT
 TO authenticated
 USING (auth.jwt() ->> 'email' = 'info.tagdesigns@gmail.com');
 
+DROP POLICY IF EXISTS "Allow admin read to b2b_inquiries" ON public.b2b_inquiries;
 CREATE POLICY "Allow admin read to b2b_inquiries"
 ON public.b2b_inquiries
 FOR SELECT
 TO authenticated
 USING (auth.jwt() ->> 'email' = 'info.tagdesigns@gmail.com');
 
+DROP POLICY IF EXISTS "Allow admin read to tool_submissions" ON public.tool_submissions;
 CREATE POLICY "Allow admin read to tool_submissions"
 ON public.tool_submissions
 FOR SELECT
