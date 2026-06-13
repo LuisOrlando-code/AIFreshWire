@@ -21,7 +21,7 @@ export default async function BlogDraftsPage() {
     .order("generated_at", { ascending: false });
 
   if (error) {
-    console.error("Error fetching drafts:", error);
+    console.error("Error fetching drafts:", error.message || error);
   }
 
   return (
