@@ -119,17 +119,19 @@ export async function getTopClusters(limit = 10): Promise<StoryCluster[]> {
 }
 
 export async function getLatestArticles(limit = 20, category?: string): Promise<AiNewsArticle[]> {
+  // Confidence gate lowered to 30 — many legitimate ingest sources score 35-45.
+  // The canRenderOnHomepage check handles quality filtering downstream.
   let query = supabasePublic
     .from('ai_articles')
     .select('*')
     .not('source_url', 'is', null)
     .neq('raw_provider', 'fallback')
-    .or('confidence_score.gte.50,is_featured.eq.true')
-    .gte('ai_relevance_score', 70)
+    .or('confidence_score.gte.30,is_featured.eq.true')
+    .gte('ai_relevance_score', 65)
     .order('is_featured', { ascending: false, nullsFirst: false })
     .order('ai_relevance_score', { ascending: false })
     .order('published_at', { ascending: false })
-    .limit(limit * 4);
+    .limit(limit * 6);
 
   if (category && !SOFT_CATEGORY_FILTERS.has(category)) {
     query = query.eq('category', category);

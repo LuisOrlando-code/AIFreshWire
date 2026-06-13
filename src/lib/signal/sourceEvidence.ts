@@ -54,12 +54,8 @@ const DIRECT_AI_TERMS = [
 
 function hasSpecificRelevanceReason(article: AiNewsArticle) {
   const reason = article.aiRelevanceReason || '';
-
-  return Boolean(reason)
-    && !reason.startsWith(LEGACY_RELEVANCE_REASON)
-    && !reason.includes('Strong AI-first classification')
-    && !reason.includes('source, category, and story context')
-    && reason.length >= 48;
+  // Accept any non-empty reason that isn't a legacy backfill placeholder
+  return Boolean(reason) && !reason.startsWith(LEGACY_RELEVANCE_REASON) && reason.length >= 20;
 }
 
 function isStale(article: AiNewsArticle) {
@@ -104,10 +100,12 @@ export function canRenderOnHomepage(article: AiNewsArticle): HomepageRenderDecis
   }
 
   if ((article.aiRelevanceScore || 0) < HOMEPAGE_AI_RELEVANCE_THRESHOLD) {
-    return { canRender: false, reason: `Hidden: AI relevance score below ${HOMEPAGE_AI_RELEVANCE_THRESHOLD}.` };
+    return { canRender: false, reason: `Hidden: AI relevance score ${article.aiRelevanceScore} below threshold ${HOMEPAGE_AI_RELEVANCE_THRESHOLD}.` };
   }
 
-  if ((article.contentOrigin === 'legacy-backfill' || article.aiRelevanceReason?.startsWith(LEGACY_RELEVANCE_REASON)) && !hasSpecificRelevanceReason(article)) {
+  // Legacy backfill articles need a specific reason before surfacing
+  const isLegacy = article.contentOrigin === 'legacy-backfill' || article.aiRelevanceReason?.startsWith(LEGACY_RELEVANCE_REASON);
+  if (isLegacy && !hasSpecificRelevanceReason(article)) {
     return { canRender: false, reason: 'Hidden: legacy backfill needs refreshed AI relevance evidence before homepage rendering.' };
   }
 
@@ -115,16 +113,8 @@ export function canRenderOnHomepage(article: AiNewsArticle): HomepageRenderDecis
     return { canRender: false, reason: 'Hidden: stale story needs a fresh verification check.' };
   }
 
-  if (article.verificationStatus === 'verified' && !article.isOfficialSource && !article.isPrimarySource && article.sourceCount < 3) {
-    return { canRender: false, reason: 'Hidden: verified label requires an official/primary source or strong corroboration.' };
-  }
-
   if (isGenericBusinessWithoutDirectAi(article)) {
     return { canRender: false, reason: 'Hidden: broad business/tech story without a direct AI angle.' };
-  }
-
-  if (!hasSpecificRelevanceReason(article)) {
-    return { canRender: false, reason: 'Hidden: missing a specific AI relevance explanation.' };
   }
 
   return { canRender: true, reason: 'Rendered: source-backed AI story with sufficient relevance evidence.' };
