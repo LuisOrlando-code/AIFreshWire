@@ -21,6 +21,8 @@ npm run news:refresh
 
 The refresh command calls the secured ingestion route at `/api/ingest`. Configure `AIFRESHWIRE_BASE_URL`, `CRON_SECRET` or `INGEST_SECRET`, and Supabase keys in `.env.local`.
 
+Production ingestion is scheduled from Supabase `pg_cron` every 15 minutes. The cron job reads the bearer token from Supabase Vault secret `aifreshwire_ingest_bearer`, which must match the deployed `CRON_SECRET` or `INGEST_SECRET`.
+
 ## Verification
 
 ```bash
