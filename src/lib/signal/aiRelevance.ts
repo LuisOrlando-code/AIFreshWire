@@ -37,6 +37,8 @@ const ENTITY_ALIASES: Record<string, string[]> = {
   Perplexity: ["perplexity"],
   Nvidia: ["nvidia", "cuda", "blackwell", "h100", "h200", "b200"],
   "Hugging Face": ["hugging face", "transformers"],
+  "Claude Fable": ["claude fable", "fable 5", "claude fable 5"],
+  "Claude Mythos": ["claude mythos", "mythos 5", "claude mythos 5", "project glasswing"],
   Fable: ["fable"],
   DeepSeek: ["deepseek"],
 }
@@ -61,7 +63,15 @@ const DIRECT_AI_SIGNALS = [
   "large language model",
   "llm",
   "model release",
+  "model availability",
+  "model access",
   "foundation model",
+  "frontier model",
+  "mythos-class",
+  "fable 5",
+  "mythos 5",
+  "claude fable",
+  "claude mythos",
   "multimodal",
   "reasoning model",
   "inference",
@@ -79,8 +89,13 @@ const DIRECT_AI_SIGNALS = [
   "open-source model",
   "safety eval",
   "alignment",
+  "jailbreak",
+  "guardrail",
   "ai regulation",
   "ai copyright",
+  "export control",
+  "government directive",
+  "foreign access",
   "ai chip",
   "gpu cluster",
 ]
@@ -104,8 +119,15 @@ function normalize(value: string) {
 
 export function normalizeEntityName(value: string) {
   const normalized = normalize(value)
+
   for (const [canonical, aliases] of Object.entries(ENTITY_ALIASES)) {
-    if (aliases.some((alias) => normalized === alias || normalized.includes(alias))) {
+    if (aliases.some((alias) => normalized === alias)) {
+      return canonical
+    }
+  }
+
+  for (const [canonical, aliases] of Object.entries(ENTITY_ALIASES)) {
+    if (aliases.some((alias) => normalized.includes(alias))) {
       return canonical
     }
   }

@@ -44,7 +44,7 @@ export function assignEntityRoles(
       }
       
       // If it's an infrastructure piece, the first company might be the infra provider
-      if (((article.signalType as any) === 'infrastructure' || (article.signalType as any) === 'chips') && !roles.infrastructureProvider) {
+      if (article.signalType === 'infrastructure' && !roles.infrastructureProvider) {
         roles.infrastructureProvider = name;
       }
     }

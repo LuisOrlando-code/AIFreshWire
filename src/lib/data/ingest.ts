@@ -216,11 +216,12 @@ export async function runIngestionPipeline() {
           }
         }
 
-        const roles = assignEntityRoles(article, detectedEntities);
         const { lane, type } = determineContentLaneAndSignalType(rawItem, quickRelevance.score, result.provider, article.category);
         
         article.contentLane = lane;
         article.signalType = type;
+        const roles = assignEntityRoles(article, detectedEntities);
+
         article.primaryEntity = roles.primaryEntity;
         article.sourceEntity = roles.sourceEntity;
         article.modelOwner = roles.modelOwner;
@@ -268,7 +269,21 @@ export async function runIngestionPipeline() {
             content_lane: article.contentLane,
             signal_type: article.signalType,
             ai_relevance_score: article.aiRelevanceScore,
+            ai_relevance_reason: article.aiRelevanceReason,
             why_it_matters: article.whyItMatters,
+            company: article.company,
+            model_name: article.modelName,
+            signal_tags: article.signalTags,
+            related_companies: article.relatedCompanies,
+            related_models: article.relatedModels,
+            primary_entity: article.primaryEntity,
+            source_entity: article.sourceEntity,
+            model_owner: article.modelOwner,
+            infrastructure_provider: article.infrastructureProvider,
+            mentioned_entities: article.mentionedEntities,
+            what_changed: article.whatChanged,
+            who_is_affected: article.whoIsAffected,
+            what_to_watch_next: article.whatToWatchNext,
           }).eq('id', existing.id);
           report.updated++;
           totalUpdated++;

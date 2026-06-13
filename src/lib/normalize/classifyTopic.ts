@@ -4,6 +4,7 @@ const KEYWORD_MAP: Record<AiNewsCategory, string[]> = {
   models: [
     'model release', 'model weights', 'model api', 'model card', 'model checkpoint',
     'gpt-4', 'gpt-5', 'claude', 'gemini', 'llama', 'mistral', 'deepseek', 'qwen',
+    'fable 5', 'claude fable', 'mythos 5', 'claude mythos', 'mythos-class',
     'fine-tuning', 'fine-tune', 'inference engine', 'foundation model', 'open weights',
     'multimodal model', 'reasoning model', 'parameter count', 'context window',
   ],
@@ -14,8 +15,8 @@ const KEYWORD_MAP: Record<AiNewsCategory, string[]> = {
     'agent framework', 'rag pipeline', 'vector database', 'open-source ai tool',
     'developer platform', 'ai playground', 'inference api', 'ai library',
   ],
-  policy: ['regulation', 'lawsuit', 'copyright', 'eu ai act', 'government', 'compliance', 'ban', 'executive order'],
-  safety: ['safety', 'alignment', 'ethics', 'bias', 'jailbreak', 'red teaming', 'guardrails', 'harm'],
+  policy: ['regulation', 'lawsuit', 'copyright', 'eu ai act', 'government', 'compliance', 'ban', 'executive order', 'export control', 'government directive', 'foreign access'],
+  safety: ['safety', 'alignment', 'ethics', 'bias', 'jailbreak', 'red teaming', 'guardrail', 'guardrails', 'harm'],
   funding: ['raise', 'funding', 'series a', 'series b', 'seed', 'valuation', 'acquired', 'investment', 'venture capital'],
   infrastructure: ['datacenter', 'compute cluster', 'cooling', 'energy', 'power consumption', 'training cluster'],
   chips: ['gpu', 'h100', 'b200', 'tpu', 'npu', 'silicon', 'nvidia chip', 'amd', 'tsmc', 'wafer'],

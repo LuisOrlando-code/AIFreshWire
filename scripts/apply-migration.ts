@@ -26,15 +26,19 @@ const statements = migrationSql
   .map(s => s.trim())
   .filter(s => s.length > 0 && !s.startsWith('--'));
 
+type SqlRpcResult = {
+  error: { message?: string } | null;
+};
+
 async function main() {
   console.log(`Applying ${statements.length} SQL statements...`);
   
   for (const stmt of statements) {
     console.log(`\nExecuting:\n${stmt.substring(0, 80)}...`);
-    const { error } = await supabase.rpc('exec_sql', { sql: stmt + ';' }).single() as unknown;
+    const { error } = await supabase.rpc('exec_sql', { sql: stmt + ';' }).single() as unknown as SqlRpcResult;
     if (error) {
       // Try direct query as fallback
-      console.warn('RPC failed, trying raw query:', (error as any).message);
+      console.warn('RPC failed, trying raw query:', error.message || String(error));
     }
   }
   

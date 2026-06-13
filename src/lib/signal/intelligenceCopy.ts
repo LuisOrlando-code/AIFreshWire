@@ -38,7 +38,7 @@ export function enrichIntelligenceCopy(article: Partial<AiNewsArticle>): {
       whatToWatchNext = ['Independent benchmark verification', 'Developer adoption rates', 'Pricing shifts from competitors'];
       break;
 
-    case 'infrastructure' as any:
+    case 'infrastructure':
       whyItMatters = [
         `Infrastructure updates affect the cost and speed of deploying AI at scale. This matters for teams building agents, copilots, and high-throughput inference systems.`,
         `Hardware and infrastructure moves are long-cycle — the strategic implications of this decision will be visible 18–36 months from now.`

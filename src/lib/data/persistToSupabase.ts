@@ -1,10 +1,42 @@
 import { supabaseAdmin } from '../supabase/client';
 import { AiNewsArticle, StoryCluster } from '../types/ai-news';
 
+type DbError = { message?: string } | null;
+type ClusterInsertResult = { id: string };
+type AwaitableResult<T = unknown> = PromiseLike<{ data: T | null; error: DbError }>;
+
+type LegacyClusterTable = {
+  upsert(
+    values: Record<string, unknown>,
+    options?: Record<string, unknown>
+  ): {
+    select(columns: string): {
+      single(): AwaitableResult<ClusterInsertResult>;
+    };
+  };
+};
+
+type ArticleTable = {
+  upsert(
+    values: Record<string, unknown>[],
+    options?: Record<string, unknown>
+  ): AwaitableResult;
+  update(values: Record<string, unknown>): {
+    in(column: string, values: string[]): AwaitableResult;
+  };
+};
+
+type ClusterPersistenceClient = {
+  from(table: 'story_clusters'): LegacyClusterTable;
+  from(table: 'ai_articles'): ArticleTable;
+};
+
 export async function persistArticles(articles: AiNewsArticle[]): Promise<void> {
   if (!articles || articles.length === 0) return;
 
-  const { error } = await (supabaseAdmin as any).from('ai_articles').upsert(
+  const db = supabaseAdmin as unknown as ClusterPersistenceClient;
+
+  const { error } = await db.from('ai_articles').upsert(
     articles.map(a => ({
       id: a.id,
       slug: a.slug,
@@ -63,8 +95,10 @@ export async function persistArticles(articles: AiNewsArticle[]): Promise<void> 
 export async function persistClusters(clusters: StoryCluster[]): Promise<void> {
   if (!clusters || clusters.length === 0) return;
 
+  const db = supabaseAdmin as unknown as ClusterPersistenceClient;
+
   for (const cluster of clusters) {
-    const { data: inserted, error } = await (supabaseAdmin as any).from('story_clusters').upsert(
+    const { data: inserted, error } = await db.from('story_clusters').upsert(
       {
         id: cluster.id,
         theme: cluster.clusterTitle,
@@ -87,7 +121,7 @@ export async function persistClusters(clusters: StoryCluster[]): Promise<void> {
     } else if (inserted && cluster.relatedArticles) {
       // Link articles to this cluster
       const articleIds = [cluster.primaryArticleId, ...cluster.relatedArticles.map(a => a.id)].filter(Boolean);
-      await (supabaseAdmin as any).from('ai_articles').update({ cluster_id: inserted.id }).in('id', articleIds as string[]);
+      await db.from('ai_articles').update({ cluster_id: inserted.id }).in('id', articleIds as string[]);
     }
   }
 }
