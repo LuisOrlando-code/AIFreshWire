@@ -22,6 +22,28 @@ export function isAiRelevantArticle(article: AiNewsArticle) {
   return isHomepageRelevantArticle(article);
 }
 
+const SOFT_CATEGORY_FILTERS = new Set(['companies', 'funding']);
+
+export function articleMatchesCategoryIntent(article: AiNewsArticle, category?: string) {
+  if (!category || category === 'all' || category === 'All') return true;
+  if (article.category === category) return true;
+
+  if (category === 'companies') {
+    return Boolean(
+      article.company ||
+      article.relatedCompanies.length > 0 ||
+      article.signalTags.some((tag) => ['OpenAI', 'Anthropic', 'Google DeepMind', 'Meta AI', 'xAI', 'Mistral', 'Perplexity', 'Nvidia', 'Hugging Face'].includes(tag))
+    );
+  }
+
+  if (category === 'funding') {
+    const text = [article.title, article.dek, article.summary, ...article.signalTags].filter(Boolean).join(' ');
+    return /\b(funding|fundraise|fundraising|raised|raise|valuation|ipo|acquisition|acquired|investment|investor|venture|series [a-z]|seed round)\b/i.test(text);
+  }
+
+  return false;
+}
+
 export function mapArticleRow(row: any): AiNewsArticle {
   const normalizedCompanies = (row.related_companies || []).map((value: string) => normalizeEntityName(value));
   const normalizedModels = row.related_models || [];
@@ -125,7 +147,7 @@ export async function getLatestArticles(limit = 20, category?: string): Promise<
     .order('published_at', { ascending: false })
     .limit(limit * 4);
 
-  if (category) {
+  if (category && !SOFT_CATEGORY_FILTERS.has(category)) {
     query = query.eq('category', category);
   }
 
@@ -136,7 +158,10 @@ export async function getLatestArticles(limit = 20, category?: string): Promise<
     return isSupabaseConfigured() ? [] : getFallbackData();
   }
 
-  return data.map(mapArticleRow).filter(isAiRelevantArticle).slice(0, limit);
+  return data
+    .map(mapArticleRow)
+    .filter((article) => isAiRelevantArticle(article) && articleMatchesCategoryIntent(article, category))
+    .slice(0, limit);
 }
 
 export async function getArticleBySlug(slug: string): Promise<AiNewsArticle | null> {

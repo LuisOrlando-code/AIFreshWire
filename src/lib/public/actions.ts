@@ -1,8 +1,10 @@
 "use server";
 
 import { supabasePublic } from "../supabase/client";
-import { isAiRelevantArticle, mapArticleRow } from '../data/fetchFromSupabase';
+import { articleMatchesCategoryIntent, isAiRelevantArticle, mapArticleRow } from '../data/fetchFromSupabase';
 import { AiNewsArticle } from '../types/ai-news';
+
+const SOFT_CATEGORY_FILTERS = new Set(['companies', 'funding']);
 
 export async function fetchMoreArticles(lastPublishedAt: string | null, limit: number = 20, category?: string): Promise<AiNewsArticle[]> {
   let fetchedArticles: AiNewsArticle[] = [];
@@ -23,7 +25,7 @@ export async function fetchMoreArticles(lastPublishedAt: string | null, limit: n
       query = query.lt('published_at', currentCursor);
     }
 
-    if (category && category !== 'All' && category !== 'all') {
+    if (category && category !== 'All' && category !== 'all' && !SOFT_CATEGORY_FILTERS.has(category)) {
       query = query.eq('category', category.toLowerCase());
     }
 
@@ -34,7 +36,9 @@ export async function fetchMoreArticles(lastPublishedAt: string | null, limit: n
       break; // Exhausted DB
     }
 
-    const valid = data.map(mapArticleRow).filter(isAiRelevantArticle);
+    const valid = data
+      .map(mapArticleRow)
+      .filter((article) => isAiRelevantArticle(article) && articleMatchesCategoryIntent(article, category));
     
     // Make sure we only push unique articles if any timestamps overlap
     const existingIds = new Set(fetchedArticles.map(a => a.id));
