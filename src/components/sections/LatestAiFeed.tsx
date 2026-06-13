@@ -278,7 +278,7 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
   const averageConfidence = getAverageConfidence(filtered)
 
   return (
-    <section className="pb-16">
+    <section className="pb-16 min-h-[800px]">
       <div className="mb-6 flex flex-col gap-4 border-b border-border-subtle pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-signal-cyan">

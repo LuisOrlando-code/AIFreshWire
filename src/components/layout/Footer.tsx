@@ -5,7 +5,7 @@ import { NewsletterSignup } from "@/components/forms/NewsletterSignup"
 
 export function Footer() {
   return (
-    <footer className="border-t border-border-subtle bg-background py-12 md:py-16">
+    <footer className="border-t border-border-subtle bg-background py-12 md:py-16 min-h-[400px]">
       <div className="container mx-auto grid gap-10 px-4 md:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)]">
         <div className="flex max-w-sm flex-col gap-4">
           <Link href="/" className="text-xl font-bold tracking-tight">

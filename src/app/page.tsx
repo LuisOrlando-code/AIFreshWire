@@ -1,5 +1,5 @@
 import * as React from "react"
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 import { HeroSection } from "@/components/sections/HeroSection"
 import { TrustStrip } from "@/components/sections/TrustStrip"
 import { DailyBriefing } from "@/components/sections/DailyBriefing"

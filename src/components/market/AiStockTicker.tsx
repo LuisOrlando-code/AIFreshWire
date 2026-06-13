@@ -75,7 +75,7 @@ export function AiStockTicker() {
   return (
     <section
       aria-label="AI market pulse"
-      className="border-b border-white/10 bg-[linear-gradient(90deg,rgba(0,229,255,0.06),rgba(5,6,8,0.96)_22%,rgba(5,6,8,0.96)_78%,rgba(16,185,129,0.05))]"
+      className="h-[39px] border-b border-white/10 bg-[linear-gradient(90deg,rgba(0,229,255,0.06),rgba(5,6,8,0.96)_22%,rgba(5,6,8,0.96)_78%,rgba(16,185,129,0.05))]"
     >
       <div className="mx-auto max-w-screen-2xl px-3 py-0.5 md:px-8">
         <div className="flex min-h-[34px] items-center gap-2 overflow-hidden rounded-full border border-white/10 bg-black/55 px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_30px_rgba(0,0,0,0.16)] sm:gap-3 sm:px-3">
