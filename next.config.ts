@@ -2,12 +2,12 @@ import type { NextConfig } from "next";
 
 const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://s3.tradingview.com;
+    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.tradingview.com;
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data: https:;
     font-src 'self' data:;
     connect-src 'self' https://*.supabase.co wss://*.supabase.co;
-    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com;
+    frame-src 'self' https://*.tradingview.com https://*.tradingview-widget.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';
