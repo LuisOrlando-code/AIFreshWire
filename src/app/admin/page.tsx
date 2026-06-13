@@ -560,8 +560,8 @@ export default async function AdminDashboardPage({
 
             <form action="/admin" className="border-b border-border-subtle bg-background/35 p-4">
               <input type="hidden" name="view" value="articles" />
-              <div className="grid gap-3 xl:grid-cols-[minmax(320px,1fr)_auto]">
-                <div className="grid gap-3 lg:grid-cols-[minmax(260px,1.2fr)_repeat(5,minmax(120px,0.7fr))]">
+              <div className="grid gap-3 2xl:grid-cols-[minmax(320px,1fr)_auto]">
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.2fr)_repeat(5,minmax(118px,0.7fr))]">
                   <label className="group block">
                     <span className="flex h-10 items-center gap-2 rounded-md border border-border-subtle bg-surface px-3 text-sm text-foreground-secondary transition-colors focus-within:border-signal-cyan/60">
                     <Search className="h-4 w-4 text-foreground-muted" />
@@ -581,7 +581,7 @@ export default async function AdminDashboardPage({
                   <SelectFilter name="sort" label="Sort by" value={articleSort} options={["newest", "signal", "confidence", "featured"]} />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+                <div className="flex flex-wrap items-center gap-2 2xl:justify-end">
                   <label className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
                     featuredOnly
                       ? "border-signal-amber/40 bg-signal-amber/10 text-signal-amber"
