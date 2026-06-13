@@ -24,6 +24,13 @@ type FetchRunRow = {
   articles_fetched: number;
   articles_inserted: number;
   articles_updated: number;
+  normalized_count: number | null;
+  duplicate_count: number | null;
+  rejected_low_relevance: number | null;
+  rejected_missing_source: number | null;
+  rejected_invalid_url: number | null;
+  rejected_missing_date: number | null;
+  rejected_truth_audit: number | null;
   error_message: string | null;
   started_at: string;
   completed_at: string;
@@ -88,28 +95,50 @@ export default async function AdminSourceHealth() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-surface border border-border-subtle rounded-xl p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-2">Total Runs (Top 50)</div>
-          <div className="text-3xl font-bold text-foreground">{runs.length}</div>
+      {/* Pipeline Summary Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Runs</div>
+          <div className="text-2xl font-bold text-foreground">{runs.length}</div>
         </div>
-        <div className="bg-surface border border-border-subtle rounded-xl p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-2">Failed Runs</div>
-          <div className={`text-3xl font-bold ${runs.some(h => h.status === 'error') ? 'text-amber-500' : 'text-emerald-500'}`}>
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Errors</div>
+          <div className={`text-2xl font-bold ${runs.some(h => h.status === 'error') ? 'text-amber-500' : 'text-emerald-500'}`}>
             {runs.filter(h => h.status === 'error').length}
           </div>
         </div>
-        <div className="bg-surface border border-border-subtle rounded-xl p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-2">Total Fetched</div>
-          <div className="text-3xl font-bold text-signal-cyan">
-            {runs.reduce((acc, h) => acc + h.articles_fetched, 0)}
-          </div>
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Fetched</div>
+          <div className="text-2xl font-bold text-signal-cyan">{runs.reduce((acc, h) => acc + h.articles_fetched, 0)}</div>
         </div>
-        <div className="bg-surface border border-border-subtle rounded-xl p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-2">Total Inserted</div>
-          <div className="text-3xl font-bold text-foreground">
-            {runs.reduce((acc, h) => acc + h.articles_inserted, 0)}
-          </div>
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Normalized</div>
+          <div className="text-2xl font-bold text-foreground">{runs.reduce((acc, h) => acc + (h.normalized_count ?? 0), 0)}</div>
+        </div>
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Inserted</div>
+          <div className="text-2xl font-bold text-signal-green">{runs.reduce((acc, h) => acc + h.articles_inserted, 0)}</div>
+        </div>
+        <div className="bg-surface border border-border-subtle rounded-xl p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-1">Low Relevance ↓</div>
+          <div className="text-2xl font-bold text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_low_relevance ?? 0), 0)}</div>
+        </div>
+      </div>
+      {/* Pipeline Funnel Explainer */}
+      <div className="mb-8 bg-surface border border-border-subtle rounded-xl p-5">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-foreground-muted mb-3">Pipeline Funnel (Last 50 Runs)</h2>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <span className="text-foreground">Fetched: <strong className="text-signal-cyan">{runs.reduce((acc, h) => acc + h.articles_fetched, 0)}</strong></span>
+          <span className="text-foreground-muted">→</span>
+          <span className="text-foreground">Normalized: <strong className="text-foreground">{runs.reduce((acc, h) => acc + (h.normalized_count ?? 0), 0)}</strong></span>
+          <span className="text-foreground-muted">→</span>
+          <span className="text-foreground">Duplicates: <strong className="text-foreground-secondary">{runs.reduce((acc, h) => acc + (h.duplicate_count ?? 0), 0)}</strong></span>
+          <span className="text-foreground-muted">→</span>
+          <span className="text-foreground">Inserted: <strong className="text-signal-green">{runs.reduce((acc, h) => acc + h.articles_inserted, 0)}</strong></span>
+          <span className="text-foreground-muted">|</span>
+          <span className="text-foreground">Rejected (relevance): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_low_relevance ?? 0), 0)}</strong></span>
+          <span className="text-foreground">Rejected (missing source): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_missing_source ?? 0), 0)}</strong></span>
+          <span className="text-foreground">Rejected (truth audit): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_truth_audit ?? 0), 0)}</strong></span>
         </div>
       </div>
 
@@ -179,13 +208,16 @@ export default async function AdminSourceHealth() {
           <table className="w-full text-sm text-left">
             <thead className="bg-surface-elevated text-foreground-muted text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-6 py-4 font-bold">Time</th>
-                <th className="px-6 py-4 font-bold">Provider</th>
-                <th className="px-6 py-4 font-bold">Status</th>
-                <th className="px-6 py-4 font-bold">Fetched</th>
-                <th className="px-6 py-4 font-bold">Inserted</th>
-                <th className="px-6 py-4 font-bold">Updated</th>
-                <th className="px-6 py-4 font-bold max-w-xs">Error Message</th>
+                <th className="px-4 py-3 font-bold">Time</th>
+                <th className="px-4 py-3 font-bold">Provider</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold">Fetched</th>
+                <th className="px-4 py-3 font-bold">Normalized</th>
+                <th className="px-4 py-3 font-bold">Dupes</th>
+                <th className="px-4 py-3 font-bold text-signal-green">Inserted</th>
+                <th className="px-4 py-3 font-bold">Updated</th>
+                <th className="px-4 py-3 font-bold text-amber-400">Low Rel.</th>
+                <th className="px-4 py-3 font-bold max-w-xs">Error</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
@@ -195,14 +227,13 @@ export default async function AdminSourceHealth() {
 
                 return (
                   <tr key={run.id} className="hover:bg-surface-elevated/50 transition-colors">
-                    <td className="px-6 py-4 text-foreground-secondary text-xs whitespace-nowrap">
+                    <td className="px-4 py-3 text-foreground-secondary text-xs whitespace-nowrap">
                       {new Date(run.started_at).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 font-medium text-foreground flex items-center gap-2">
-                      <Database className="w-4 h-4 text-signal-cyan" />
-                      <span className="uppercase">{run.provider}</span>
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      <span className="flex items-center gap-2"><Database className="w-3 h-3 text-signal-cyan" /><span className="uppercase text-xs">{run.provider}</span></span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       {isError ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-500 bg-amber-500/10 px-2 py-1 rounded">
                           <AlertTriangle className="w-3 h-3" /> Error
@@ -213,14 +244,17 @@ export default async function AdminSourceHealth() {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded">
-                          <CheckCircle className="w-3 h-3" /> Success
+                          <CheckCircle className="w-3 h-3" /> OK
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 font-mono">{run.articles_fetched}</td>
-                    <td className="px-6 py-4 font-mono text-signal-green">{run.articles_inserted}</td>
-                    <td className="px-6 py-4 font-mono text-signal-cyan">{run.articles_updated}</td>
-                    <td className="px-6 py-4 text-xs text-amber-500 max-w-xs truncate" title={run.error_message || ''}>
+                    <td className="px-4 py-3 font-mono text-xs">{run.articles_fetched}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{run.normalized_count ?? '—'}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-foreground-secondary">{run.duplicate_count ?? '—'}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-signal-green font-bold">{run.articles_inserted}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-signal-cyan">{run.articles_updated}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-amber-400">{run.rejected_low_relevance ?? '—'}</td>
+                    <td className="px-4 py-3 text-xs text-amber-500 max-w-xs truncate" title={run.error_message || ''}>
                       {run.error_message || '-'}
                     </td>
                   </tr>

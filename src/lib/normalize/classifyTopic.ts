@@ -1,16 +1,25 @@
 import { AiNewsCategory } from '../types/ai-news';
 
 const KEYWORD_MAP: Record<AiNewsCategory, string[]> = {
-  models: ['gpt-4', 'gpt', 'claude', 'gemini', 'llama', 'mistral', 'deepseek', 'qwen', 'model release', 'parameter', 'weights'],
+  models: [
+    'model release', 'model weights', 'model api', 'model card', 'model checkpoint',
+    'gpt-4', 'gpt-5', 'claude', 'gemini', 'llama', 'mistral', 'deepseek', 'qwen',
+    'fine-tuning', 'fine-tune', 'inference engine', 'foundation model', 'open weights',
+    'multimodal model', 'reasoning model', 'parameter count', 'context window',
+  ],
   companies: ['openai', 'anthropic', 'google deepmind', 'meta ai', 'microsoft', 'xai', 'hugging face', 'nvidia'],
-  research: ['arxiv', 'paper', 'research', 'study', 'benchmark', 'state-of-the-art', 'sota', 'transformers', 'diffusion'],
-  tools: ['github', 'repo', 'framework', 'library', 'langchain', 'llamaindex', 'vllm', 'sdk', 'api'],
-  policy: ['regulation', 'lawsuit', 'copyright', 'eu ai act', 'government', 'compliance', 'ban'],
-  safety: ['safety', 'alignment', 'ethics', 'bias', 'jailbreak', 'red teaming', 'guardrails'],
-  funding: ['raise', 'funding', 'series a', 'series b', 'seed', 'valuation', 'acquired', 'investment', 'venture'],
-  infrastructure: ['datacenter', 'compute', 'cluster', 'cooling', 'power', 'energy'],
-  chips: ['gpu', 'h100', 'b200', 'tpu', 'npu', 'silicon', 'nvidia', 'amd', 'tsmc', 'wafer'],
-  'open-source': ['open source', 'open-weights', 'apache 2.0', 'mit license', 'github release'],
+  research: ['arxiv', 'research paper', 'study', 'benchmark', 'state-of-the-art', 'sota', 'transformer architecture', 'diffusion model'],
+  tools: [
+    'sdk', 'developer framework', 'langchain', 'llamaindex', 'vllm', 'ai tool',
+    'agent framework', 'rag pipeline', 'vector database', 'open-source ai tool',
+    'developer platform', 'ai playground', 'inference api', 'ai library',
+  ],
+  policy: ['regulation', 'lawsuit', 'copyright', 'eu ai act', 'government', 'compliance', 'ban', 'executive order'],
+  safety: ['safety', 'alignment', 'ethics', 'bias', 'jailbreak', 'red teaming', 'guardrails', 'harm'],
+  funding: ['raise', 'funding', 'series a', 'series b', 'seed', 'valuation', 'acquired', 'investment', 'venture capital'],
+  infrastructure: ['datacenter', 'compute cluster', 'cooling', 'energy', 'power consumption', 'training cluster'],
+  chips: ['gpu', 'h100', 'b200', 'tpu', 'npu', 'silicon', 'nvidia chip', 'amd', 'tsmc', 'wafer'],
+  'open-source': ['open source model', 'open-weights', 'apache 2.0', 'mit license'],
   latest: [], // Fallback
 };
 
