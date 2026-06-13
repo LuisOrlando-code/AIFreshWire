@@ -558,51 +558,71 @@ export default async function AdminDashboardPage({
               </div>
             </div>
 
-            <form action="/admin" className="border-b border-border-subtle bg-background/40 p-5">
+            <form action="/admin" className="border-b border-border-subtle bg-[linear-gradient(180deg,rgba(0,229,255,0.055),rgba(17,24,29,0.28)_42%,rgba(5,6,8,0.2))] p-5">
               <input type="hidden" name="view" value="articles" />
-              <div className="grid gap-3 lg:grid-cols-[minmax(260px,1.4fr)_repeat(5,minmax(140px,1fr))_auto]">
-                <label className="flex h-11 items-center gap-2 rounded-md border border-border-subtle bg-surface px-3 text-sm text-foreground-secondary focus-within:border-signal-cyan/60">
-                  <Search className="h-4 w-4 text-foreground-muted" />
-                  <span className="sr-only">Search articles</span>
-                  <input
-                    name="q"
-                    defaultValue={articleSearch}
-                    placeholder="Search title, source, entity..."
-                    className="h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-foreground-muted"
-                  />
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-signal-cyan">Editorial controls</p>
+                  <p className="mt-1 text-sm text-foreground-secondary">Find the strongest source-backed story and pin it to the live homepage panel.</p>
+                </div>
+                <div className="rounded-md border border-border-subtle bg-surface/70 px-3 py-2 text-xs text-foreground-muted">
+                  <span className="font-mono text-foreground">{articleRows.length}</span> matching articles
+                </div>
+              </div>
+
+              <div className="grid gap-3 xl:grid-cols-[minmax(280px,1.35fr)_minmax(0,2fr)_auto]">
+                <label className="group block">
+                  <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-foreground-muted group-focus-within:text-signal-cyan">
+                    Search wire
+                  </span>
+                  <span className="flex h-12 items-center gap-2 rounded-lg border border-border-subtle bg-background/75 px-3 text-sm text-foreground-secondary shadow-inner shadow-black/20 transition-colors focus-within:border-signal-cyan/60">
+                    <Search className="h-4 w-4 text-foreground-muted" />
+                    <input
+                      name="q"
+                      defaultValue={articleSearch}
+                      placeholder="Fable, Anthropic, source, model..."
+                      className="h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-foreground-muted"
+                    />
+                  </span>
                 </label>
 
-                <SelectFilter name="category" label="Category" value={articleCategory} options={["models", "companies", "research", "tools", "policy", "funding", "safety", "latest"]} />
-                <SelectFilter name="sourceType" label="Source" value={articleSourceType} options={["official", "newsroom", "research", "developer", "community", "regulatory"]} />
-                <SelectFilter name="provider" label="Provider" value={articleProvider} options={["anthropic", "rss", "guardian", "github", "arxiv", "gdelt", "devto", "hackernews"]} />
-                <SelectFilter name="status" label="Claim status" value={articleStatus} options={["verified", "corroborated", "developing", "single-source", "community-signal", "low-confidence"]} />
-                <SelectFilter name="sort" label="Sort" value={articleSort} options={["newest", "signal", "confidence", "featured"]} />
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <SelectFilter name="category" label="Category" value={articleCategory} options={["models", "companies", "research", "tools", "policy", "funding", "safety", "latest"]} />
+                  <SelectFilter name="sourceType" label="Source" value={articleSourceType} options={["official", "newsroom", "research", "developer", "community", "regulatory"]} />
+                  <SelectFilter name="provider" label="Provider" value={articleProvider} options={["anthropic", "rss", "guardian", "github", "arxiv", "gdelt", "devto", "hackernews"]} />
+                  <SelectFilter name="status" label="Claim" value={articleStatus} options={["verified", "corroborated", "developing", "single-source", "community-signal", "low-confidence"]} />
+                  <SelectFilter name="sort" label="Sort by" value={articleSort} options={["newest", "signal", "confidence", "featured"]} />
+                </div>
 
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex h-11 items-center gap-2 rounded-md border border-border-subtle bg-surface px-3 text-xs font-bold uppercase tracking-[0.12em] text-foreground-secondary">
+                <div className="flex flex-col gap-2 xl:min-w-[164px] xl:pt-[22px]">
+                  <label className={`inline-flex h-10 items-center justify-between gap-3 rounded-lg border px-3 text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
+                    featuredOnly
+                      ? "border-signal-amber/40 bg-signal-amber/10 text-signal-amber"
+                      : "border-border-subtle bg-background/75 text-foreground-secondary hover:border-signal-amber/30"
+                  }`}>
+                    <span>Featured only</span>
                     <input
                       type="checkbox"
                       name="featured"
                       value="true"
                       defaultChecked={featuredOnly}
-                      className="h-4 w-4 accent-signal-cyan"
+                      className="h-4 w-4 accent-signal-amber"
                     />
-                    Featured
                   </label>
                   <button
                     type="submit"
-                    className="inline-flex h-11 items-center gap-2 rounded-md bg-signal-cyan px-4 text-xs font-bold uppercase tracking-[0.14em] text-background transition-colors hover:bg-signal-cyan-soft"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-signal-cyan px-4 text-xs font-bold uppercase tracking-[0.14em] text-background shadow-[0_0_24px_rgba(0,229,255,0.16)] transition-colors hover:bg-signal-cyan-soft"
                   >
                     <SlidersHorizontal className="h-4 w-4" />
-                    Apply
+                    Apply filters
                   </button>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground-muted">
-                <span>
-                  Showing {articleRows.length} article{articleRows.length === 1 ? "" : "s"} from curator filters.
-                </span>
-                <Link href="/admin?view=articles" className="font-bold text-signal-cyan hover:underline">
+
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+                <span className="rounded border border-border-subtle bg-background/60 px-2 py-1">Featured pins override chronology.</span>
+                <span className="rounded border border-border-subtle bg-background/60 px-2 py-1">Official sources rank best for trust.</span>
+                <Link href="/admin?view=articles" className="ml-auto font-bold text-signal-cyan hover:underline">
                   Clear filters
                 </Link>
               </div>
@@ -687,12 +707,14 @@ function SelectFilter({
   options: string[]
 }) {
   return (
-    <label className="block">
-      <span className="sr-only">{label}</span>
+    <label className="group block">
+      <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-foreground-muted group-focus-within:text-signal-cyan">
+        {label}
+      </span>
       <select
         name={name}
         defaultValue={value || "all"}
-        className="h-11 w-full rounded-md border border-border-subtle bg-surface px-3 text-sm font-medium text-foreground-secondary outline-none transition-colors hover:border-border-strong focus:border-signal-cyan/60"
+        className="h-12 w-full rounded-lg border border-border-subtle bg-background/75 px-3 text-sm font-medium capitalize text-foreground-secondary outline-none shadow-inner shadow-black/20 transition-colors hover:border-border-strong focus:border-signal-cyan/60"
         aria-label={label}
       >
         <option value="all">All {label}</option>
