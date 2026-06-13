@@ -4,7 +4,7 @@ import { AiNewsArticle, StoryCluster } from '../types/ai-news';
 export async function persistArticles(articles: AiNewsArticle[]): Promise<void> {
   if (!articles || articles.length === 0) return;
 
-  const { error } = await supabaseAdmin.from('ai_articles').upsert(
+  const { error } = await (supabaseAdmin as any).from('ai_articles').upsert(
     articles.map(a => ({
       id: a.id,
       slug: a.slug,
@@ -26,16 +26,9 @@ export async function persistArticles(articles: AiNewsArticle[]): Promise<void> 
       is_official_source: a.isOfficialSource,
       is_primary_source: a.isPrimarySource,
       is_corroborated: a.isCorroborated,
-      is_speculative: a.isSpeculative,
-      is_sponsored: a.isSponsored || false,
-      sponsor_name: a.sponsorName,
-      sponsor_url: a.sponsorUrl,
-      sponsorship_disclosure: a.sponsorshipDisclosure,
       content_origin: a.contentOrigin,
       ai_relevance_score: a.aiRelevanceScore,
       ai_relevance_reason: a.aiRelevanceReason,
-      homepage_visibility_reason: a.homepageVisibilityReason,
-      is_ai_first: a.isAiFirst,
       impact_score: a.impactScore,
       confidence_score: a.confidenceScore,
       signal_score: a.signalScore,
@@ -45,7 +38,19 @@ export async function persistArticles(articles: AiNewsArticle[]): Promise<void> 
       key_takeaways: a.keyTakeaways,
       related_companies: a.relatedCompanies,
       related_models: a.relatedModels,
-      raw_provider: a.rawProvider
+      raw_provider: a.rawProvider,
+      
+      content_lane: a.contentLane,
+      signal_type: a.signalType,
+      primary_entity: a.primaryEntity,
+      source_entity: a.sourceEntity,
+      model_owner: a.modelOwner,
+      infrastructure_provider: a.infrastructureProvider,
+      mentioned_entities: a.mentionedEntities,
+      what_changed: a.whatChanged,
+      who_is_affected: a.whoIsAffected,
+      what_to_watch_next: a.whatToWatchNext,
+      cluster_id: a.clusterId,
     })),
     { onConflict: 'id' }
   );
@@ -59,25 +64,30 @@ export async function persistClusters(clusters: StoryCluster[]): Promise<void> {
   if (!clusters || clusters.length === 0) return;
 
   for (const cluster of clusters) {
-    const { error } = await supabaseAdmin.from('ai_story_clusters').upsert(
+    const { data: inserted, error } = await (supabaseAdmin as any).from('story_clusters').upsert(
       {
-        cluster_slug: cluster.clusterSlug,
-        primary_article_id: cluster.primaryArticleId,
-        cluster_title: cluster.clusterTitle,
-        normalized_key: cluster.normalizedKey,
-        category: cluster.category,
-        company: cluster.company,
-        model_name: cluster.modelName,
+        id: cluster.id,
+        theme: cluster.clusterTitle,
+        primary_story_id: cluster.primaryArticleId,
         source_count: cluster.sourceCount,
-        highest_signal_score: cluster.highestSignalScore,
+        first_seen: cluster.createdAt,
+        last_updated: cluster.lastSeenAt,
+        signal_score: cluster.highestSignalScore,
         confidence_score: cluster.confidenceScore,
-        last_seen_at: cluster.lastSeenAt
+        related_entities: Array.from(new Set([cluster.company, ...(cluster.primaryArticle?.relatedCompanies || [])].filter(Boolean))),
+        related_models: Array.from(new Set([cluster.modelName, ...(cluster.primaryArticle?.relatedModels || [])].filter(Boolean))),
+        what_changed: cluster.primaryArticle?.whatChanged,
+        what_to_watch_next: cluster.primaryArticle?.whatToWatchNext || [],
       },
-      { onConflict: 'cluster_slug' } // Need a stable identifier or handle UPSERT on unique constraint
-    );
+      { onConflict: 'id' } 
+    ).select('id').single();
 
     if (error) {
       console.error('Error persisting cluster:', cluster.clusterTitle, error);
+    } else if (inserted && cluster.relatedArticles) {
+      // Link articles to this cluster
+      const articleIds = [cluster.primaryArticleId, ...cluster.relatedArticles.map(a => a.id)].filter(Boolean);
+      await (supabaseAdmin as any).from('ai_articles').update({ cluster_id: inserted.id }).in('id', articleIds as string[]);
     }
   }
 }

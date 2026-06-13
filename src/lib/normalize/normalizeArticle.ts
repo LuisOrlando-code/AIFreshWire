@@ -134,7 +134,7 @@ export function normalizeArticle({
     relatedCompanies: company ? [company] : [],
     relatedModels: [],
     rawProvider,
-  };
+  } as unknown as AiNewsArticle;
 }
 
 function getVerificationStatus({

@@ -31,6 +31,7 @@ type FetchRunRow = {
   rejected_invalid_url: number | null;
   rejected_missing_date: number | null;
   rejected_truth_audit: number | null;
+  developer_signals_routed: number | null;
   error_message: string | null;
   started_at: string;
   completed_at: string;
@@ -127,18 +128,48 @@ export default async function AdminSourceHealth() {
       {/* Pipeline Funnel Explainer */}
       <div className="mb-8 bg-surface border border-border-subtle rounded-xl p-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-foreground-muted mb-3">Pipeline Funnel (Last 50 Runs)</h2>
-        <div className="flex flex-wrap gap-4 text-sm">
-          <span className="text-foreground">Fetched: <strong className="text-signal-cyan">{runs.reduce((acc, h) => acc + h.articles_fetched, 0)}</strong></span>
-          <span className="text-foreground-muted">→</span>
-          <span className="text-foreground">Normalized: <strong className="text-foreground">{runs.reduce((acc, h) => acc + (h.normalized_count ?? 0), 0)}</strong></span>
-          <span className="text-foreground-muted">→</span>
-          <span className="text-foreground">Duplicates: <strong className="text-foreground-secondary">{runs.reduce((acc, h) => acc + (h.duplicate_count ?? 0), 0)}</strong></span>
-          <span className="text-foreground-muted">→</span>
-          <span className="text-foreground">Inserted: <strong className="text-signal-green">{runs.reduce((acc, h) => acc + h.articles_inserted, 0)}</strong></span>
-          <span className="text-foreground-muted">|</span>
-          <span className="text-foreground">Rejected (relevance): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_low_relevance ?? 0), 0)}</strong></span>
-          <span className="text-foreground">Rejected (missing source): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_missing_source ?? 0), 0)}</strong></span>
-          <span className="text-foreground">Rejected (truth audit): <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_truth_audit ?? 0), 0)}</strong></span>
+        <div className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between border-b border-border-subtle pb-2">
+            <span className="text-foreground">Raw Fetched:</span>
+            <strong className="text-signal-cyan">{runs.reduce((acc, h) => acc + h.articles_fetched, 0)}</strong>
+          </div>
+          <div className="flex justify-between border-b border-border-subtle py-2">
+            <span className="text-foreground">Normalized:</span>
+            <strong className="text-foreground">{runs.reduce((acc, h) => acc + (h.normalized_count ?? 0), 0)}</strong>
+          </div>
+          <div className="flex justify-between border-b border-border-subtle py-2">
+            <span className="text-foreground">Duplicates Handled:</span>
+            <strong className="text-foreground-secondary">{runs.reduce((acc, h) => acc + (h.duplicate_count ?? 0), 0)}</strong>
+          </div>
+          <div className="flex justify-between border-b border-border-subtle py-2">
+            <span className="text-foreground">Developer Signals Routed:</span>
+            <strong className="text-signal-cyan">{runs.reduce((acc, h) => acc + (h.developer_signals_routed ?? 0), 0)}</strong>
+          </div>
+          <div className="flex justify-between border-b border-border-subtle py-2">
+            <span className="text-foreground">Publishable Articles Inserted:</span>
+            <strong className="text-signal-green">{runs.reduce((acc, h) => acc + h.articles_inserted, 0)}</strong>
+          </div>
+          <div className="pt-2">
+            <span className="text-foreground-muted text-xs font-bold uppercase tracking-wider mb-2 block">Rejections</span>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <span className="text-foreground-secondary text-xs block">Low Relevance</span>
+                <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_low_relevance ?? 0), 0)}</strong>
+              </div>
+              <div>
+                <span className="text-foreground-secondary text-xs block">Missing Source</span>
+                <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_missing_source ?? 0), 0)}</strong>
+              </div>
+              <div>
+                <span className="text-foreground-secondary text-xs block">Truth Audit</span>
+                <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_truth_audit ?? 0), 0)}</strong>
+              </div>
+              <div>
+                <span className="text-foreground-secondary text-xs block">Invalid/Missing Date</span>
+                <strong className="text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_invalid_url ?? 0) + (h.rejected_missing_date ?? 0), 0)}</strong>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

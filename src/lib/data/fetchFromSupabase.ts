@@ -118,9 +118,7 @@ export async function getTopClusters(limit = 10): Promise<StoryCluster[]> {
   }));
 }
 
-export async function getLatestArticles(limit = 20, category?: string): Promise<AiNewsArticle[]> {
-  // Confidence gate lowered to 30 — many legitimate ingest sources score 35-45.
-  // The canRenderOnHomepage check handles quality filtering downstream.
+export async function getLatestArticles(limit = 20, category?: string, contentLane?: string): Promise<AiNewsArticle[]> {
   let query = supabasePublic
     .from('ai_articles')
     .select('*')
@@ -135,6 +133,13 @@ export async function getLatestArticles(limit = 20, category?: string): Promise<
 
   if (category && !SOFT_CATEGORY_FILTERS.has(category)) {
     query = query.eq('category', category);
+  }
+
+  if (contentLane) {
+    query = (query as any).eq('content_lane', contentLane);
+  } else {
+    // By default, hide raw developer signals from the main news feed unless specifically requested
+    query = (query as any).neq('content_lane', 'developer_signal');
   }
 
   const { data, error } = await query;

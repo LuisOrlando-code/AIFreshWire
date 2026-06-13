@@ -31,10 +31,10 @@ async function main() {
   
   for (const stmt of statements) {
     console.log(`\nExecuting:\n${stmt.substring(0, 80)}...`);
-    const { error } = await supabase.rpc('exec_sql', { sql: stmt + ';' }).single() as any;
+    const { error } = await supabase.rpc('exec_sql', { sql: stmt + ';' }).single() as unknown;
     if (error) {
       // Try direct query as fallback
-      console.warn('RPC failed, trying raw query:', error.message);
+      console.warn('RPC failed, trying raw query:', (error as any).message);
     }
   }
   

@@ -4,6 +4,8 @@ import { getLatestArticles } from "@/lib/data/fetchFromSupabase"
 import { FeedPageShell } from "@/components/sections/FeedPageShell"
 import { LatestAiFeed } from "@/components/sections/LatestAiFeed"
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Latest AI News | AIFreshWire",
   description: "Latest source-backed AI news from AIFreshWire, including model releases, research papers, company moves, tools, funding, and policy updates.",

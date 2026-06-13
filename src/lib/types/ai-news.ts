@@ -17,7 +17,8 @@ export type SourceType =
   | 'newsroom'
   | 'developer'
   | 'community'
-  | 'regulatory';
+  | 'regulatory'
+  | 'policy';
 
 export type RawProvider =
   | 'arxiv'
@@ -46,6 +47,31 @@ export type VerificationStatus =
   | 'low-confidence'
   | 'stale';
 
+export type ContentLane =
+  | 'news'
+  | 'developer_signal'
+  | 'research'
+  | 'policy'
+  | 'tool'
+  | 'funding'
+  | 'infrastructure'
+  | 'adjacent';
+
+export type SignalType =
+  | 'model_release'
+  | 'benchmark'
+  | 'research_paper'
+  | 'company_move'
+  | 'funding'
+  | 'policy'
+  | 'legal'
+  | 'tool_launch'
+  | 'open_source'
+  | 'infrastructure'
+  | 'safety'
+  | 'developer_repo'
+  | 'adjacent_signal';
+
 export type AiNewsArticle = {
   id: string;
   slug: string;
@@ -58,12 +84,24 @@ export type AiNewsArticle = {
   sourceType: SourceType;
   sourceUrl?: string;
   category: AiNewsCategory;
+  
+  // Entity Roles
   company?: string;
   modelName?: string;
+  primaryEntity?: string;
+  sourceEntity?: string;
+  modelOwner?: string;
+  infrastructureProvider?: string;
+  mentionedEntities: string[];
+  relatedCompanies: string[];
+  relatedModels: string[];
+
   publishedAt: string;
   fetchedAt?: string;
   lastCheckedAt?: string;
   updatedAt?: string;
+
+  // Verification & Source
   verificationStatus?: VerificationStatus;
   isOfficialSource?: boolean;
   isPrimarySource?: boolean;
@@ -76,6 +114,8 @@ export type AiNewsArticle = {
   sponsorName?: string;
   sponsorUrl?: string;
   sponsorshipDisclosure?: string;
+
+  // Scoring
   aiRelevanceScore: number;
   aiRelevanceReason?: string;
   homepageVisibilityReason?: string;
@@ -83,12 +123,23 @@ export type AiNewsArticle = {
   confidenceScore: number;
   signalScore: number;
   sourceCount: number;
+
+  // Intelligence Data
   signalTags: string[];
-  whyItMatters: string[];
+  whyItMatters: string[]; // Still arrays for backwards compat in UI if needed
+  whatChanged?: string;
+  whoIsAffected?: string[];
+  whatToWatchNext?: string[];
   keyTakeaways: string[];
-  relatedCompanies: string[];
-  relatedModels: string[];
+
+  // Pipeline Data
   rawProvider: RawProvider;
+  contentLane: ContentLane;
+  signalType: SignalType;
+  homepageEligible: boolean;
+  briefingEligible: boolean;
+  searchIndexed: boolean;
+  clusterId?: string;
 };
 
 export type StoryCluster = {
