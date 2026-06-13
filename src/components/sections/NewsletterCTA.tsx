@@ -4,7 +4,7 @@ import { NewsletterSignup } from "@/components/forms/NewsletterSignup"
 
 export function NewsletterCTA() {
   return (
-    <section className="border-t border-border-subtle bg-surface/30 py-24 mt-16 relative overflow-hidden min-h-[450px]">
+    <section className="border-t border-border-subtle bg-surface/30 py-24 mt-16 relative overflow-hidden min-h-[550px] md:min-h-[450px]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom,rgba(0,229,255,0.05)_0%,transparent_50%)]"></div>
       
       <div className="container mx-auto px-4 md:px-8 max-w-4xl text-center relative z-10">

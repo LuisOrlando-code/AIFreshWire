@@ -29,7 +29,7 @@ export function DailyBriefing({ items, compact = false }: DailyBriefingProps) {
   const rest = items.slice(1);
 
   return (
-    <section className={compact ? "py-8 min-h-[500px]" : "py-10 min-h-[600px]"}>
+    <section className={compact ? "py-8 min-h-[1200px] lg:min-h-[500px]" : "py-10 min-h-[1400px] lg:min-h-[600px]"}>
       <div className="mb-6 flex flex-col gap-4 border-b border-border-subtle pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-signal-cyan/25 bg-signal-cyan/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-signal-cyan">

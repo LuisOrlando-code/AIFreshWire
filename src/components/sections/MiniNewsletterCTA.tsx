@@ -5,7 +5,7 @@ import { NewsletterSignup } from "@/components/forms/NewsletterSignup"
 
 export function MiniNewsletterCTA() {
   return (
-    <section className="rounded-xl border border-signal-cyan/20 bg-[linear-gradient(135deg,rgba(0,229,255,0.12),rgba(17,24,29,0.72)_55%,rgba(5,6,8,0.95))] p-5 sm:p-6 min-h-[160px]">
+    <section className="rounded-xl border border-signal-cyan/20 bg-[linear-gradient(135deg,rgba(0,229,255,0.12),rgba(17,24,29,0.72)_55%,rgba(5,6,8,0.95))] p-5 sm:p-6 min-h-[250px] lg:min-h-[160px]">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center">
         <div className="flex gap-4">
           <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-signal-cyan/30 bg-signal-cyan/10 text-signal-cyan sm:flex">
