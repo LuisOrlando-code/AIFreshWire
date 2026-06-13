@@ -10,6 +10,8 @@ import { revalidateNewsRoutes } from '../revalidate/revalidateNewsRoutes';
 import { assessAiRelevance, getHomepageVisibilityReason, isFreshAiRelevantRawItem, normalizeEntityName } from '../signal/aiRelevance';
 import { assignEntityRoles } from '../signal/entityRoles';
 import { enrichIntelligenceCopy } from '../signal/intelligenceCopy';
+import { scoreRepoQuality } from '../signal/repoQuality';
+import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classifyTopic';
 
 // Connectors
 import { fetchAnthropicNews } from '../api/anthropic';
@@ -52,17 +54,49 @@ export type PipelineStageReport = {
   };
 };
 
-function determineContentLaneAndSignalType(rawItem: RawNewsItem, aiScore: number, provider: string, category: string): { lane: ContentLane, type: SignalType } {
-  // GitHub strict routing
+function determineContentLaneAndSignalType(
+  rawItem: RawNewsItem,
+  aiScore: number,
+  provider: string,
+  category: string,
+  confidenceScore: number,
+): { lane: ContentLane; type: SignalType; repoQualityScore?: number; repoOwnerType?: string } {
+  // ── GitHub strict routing ──────────────────────────────────────────────────
   if (provider === 'github') {
-    if (aiScore >= 80) {
-      if (category === 'models') return { lane: 'tool', type: 'model_release' };
-      if (category === 'tools') return { lane: 'tool', type: 'tool_launch' };
+    const repoQuality = scoreRepoQuality({
+      title: rawItem.title,
+      summary: rawItem.summary || '',
+      aiRelevanceScore: aiScore,
+      sourceConfidence: confidenceScore,
+    });
+
+    const meta = {
+      repoQualityScore: repoQuality.repoQualityScore,
+      repoOwnerType: repoQuality.repoOwnerType,
+    };
+
+    // Genuine model release from an official org
+    if (
+      repoQuality.canRenderInMainFeed &&
+      repoQuality.repoOwnerType === 'official_org' &&
+      isGenuineModelSignal(rawItem.title, rawItem.summary)
+    ) {
+      return { lane: 'news', type: 'model_release', ...meta };
     }
-    return { lane: 'developer_signal', type: 'developer_repo' };
+
+    // Genuine tool/framework that passes quality bar
+    if (
+      repoQuality.canRenderInMainFeed &&
+      isGenuineToolSignal(rawItem.title, rawItem.summary)
+    ) {
+      return { lane: 'tool', type: 'tool_launch', ...meta };
+    }
+
+    // Everything else from GitHub → developer signal
+    return { lane: 'developer_signal', type: 'developer_repo', ...meta };
   }
 
-  // General routing
+  // ── General non-GitHub routing ─────────────────────────────────────────────
   if (category === 'models') return { lane: 'news', type: 'model_release' };
   if (category === 'research') return { lane: 'research', type: 'research_paper' };
   if (category === 'policy') return { lane: 'policy', type: 'policy' };
@@ -71,7 +105,7 @@ function determineContentLaneAndSignalType(rawItem: RawNewsItem, aiScore: number
   if (category === 'infrastructure' || category === 'chips') return { lane: 'infrastructure', type: 'infrastructure' };
   if (category === 'safety') return { lane: 'research', type: 'safety' };
   if (category === 'tools' || category === 'open-source') return { lane: 'tool', type: 'tool_launch' };
-  
+
   return { lane: 'adjacent', type: 'adjacent_signal' };
 }
 
@@ -216,7 +250,7 @@ export async function runIngestionPipeline() {
           }
         }
 
-        const { lane, type } = determineContentLaneAndSignalType(rawItem, quickRelevance.score, result.provider, article.category);
+        const { lane, type } = determineContentLaneAndSignalType(rawItem, quickRelevance.score, result.provider, article.category, article.confidenceScore);
         
         article.contentLane = lane;
         article.signalType = type;

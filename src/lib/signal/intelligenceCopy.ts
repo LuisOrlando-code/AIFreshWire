@@ -60,7 +60,6 @@ export function enrichIntelligenceCopy(article: Partial<AiNewsArticle>): {
 
     case 'tool_launch':
     case 'open_source':
-    case 'developer_repo':
       whyItMatters = [
         `Developer tooling accelerates or constrains what builders ship. This affects the default stack decisions being made across the ecosystem today.`,
         company ? `${company}'s developer surface directly competes with established toolchains — adoption metrics will confirm whether this reshapes workflows.` : `Open-source tooling at this level compounds quickly — watch for enterprise adoption and downstream integrations.`
@@ -68,6 +67,16 @@ export function enrichIntelligenceCopy(article: Partial<AiNewsArticle>): {
       whatChanged = `A new developer tool, SDK, or framework was launched.`;
       whoIsAffected = ['AI Engineers', 'Open Source Maintainers'];
       whatToWatchNext = ['GitHub star velocity', 'Enterprise integrations', 'Developer community pushback'];
+      break;
+
+    case 'developer_repo':
+      whyItMatters = [
+        `This is a low-confidence developer signal from GitHub. It may indicate emerging tooling activity, but it needs adoption, source corroboration, or stronger release evidence before becoming main AI news.`,
+        `Developer repository activity is tracked as an early-warning signal. Treat it as a weak indicator until star velocity, forks, or official source confirmation appears.`
+      ];
+      whatChanged = `A GitHub repository published an update or release.`;
+      whoIsAffected = ['AI Engineers', 'Open Source Maintainers'];
+      whatToWatchNext = ['Star/fork velocity over 30 days', 'Pickup by official sources or newsrooms', 'Package manager download trends'];
       break;
 
     case 'policy':

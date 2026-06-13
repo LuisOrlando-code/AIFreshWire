@@ -24,14 +24,15 @@ import { canRenderOnHomepage } from "@/lib/signal/sourceEvidence"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
 import { cn } from "@/lib/utils"
 
-const CATEGORIES: { label: string; value: AiNewsCategory | "all" }[] = [
-  { label: "All AI News", value: "all" },
+const CATEGORIES: { label: string; value: AiNewsCategory | "all" | "developer_signals" }[] = [
+  { label: "All Intelligence", value: "all" },
   { label: "Models", value: "models" },
   { label: "Companies", value: "companies" },
   { label: "Research", value: "research" },
   { label: "Tools", value: "tools" },
   { label: "Policy", value: "policy" },
   { label: "Funding", value: "funding" },
+  { label: "Developer Signals", value: "developer_signals" },
 ]
 
 const INITIAL_VISIBLE_COUNT = 17
@@ -39,6 +40,7 @@ const LOAD_MORE_INCREMENT = 12
 
 type LatestAiFeedProps = {
   articles: AiNewsArticle[]
+  devSignalArticles?: AiNewsArticle[]
   lockedCategory?: AiNewsCategory
   heading?: string
 }
@@ -55,18 +57,45 @@ function getWhyThisIsHere(article: AiNewsArticle) {
   return buildArticleIntelligence(article).whyItMatters
 }
 
-function getFeedLane(article: AiNewsArticle) {
-  if (article.verificationStatus === "verified" || article.isOfficialSource || article.isPrimarySource) return "Official Updates"
-  if (article.category === "models") return "Model Releases"
-  if (article.category === "research") return "Research Pulse"
-  if (article.category === "policy" || article.category === "safety") return "Policy & Legal"
-  if (article.category === "tools" || article.category === "open-source") return "Tools & Open Source"
-  if (article.category === "funding" || article.category === "companies") return "Breaking AI"
-  return "Adjacent Signals"
+// List of official org GitHub owners. Must match repoQuality.ts OFFICIAL_GITHUB_ORGS.
+const OFFICIAL_GITHUB_ORGS = new Set([
+  'openai', 'anthropics', 'google-deepmind', 'meta-llama', 'microsoft',
+  'nvidia', 'huggingface', 'mistralai', 'google', 'googleapis',
+  'facebookresearch', 'pytorch', 'tensorflow', 'deepseek-ai',
+  'qwen-lm', 'cohere-ai', 'stabilityai', 'EleutherAI', 'allenai',
+]);
+
+function isOfficialGithubSource(article: AiNewsArticle): boolean {
+  if (article.rawProvider !== 'github') return true; // non-GitHub can qualify via other means
+  // Extract owner from source name or URL
+  const owner = (article.sourceName || '').split('/')[0]?.toLowerCase()
+    || (article.sourceUrl || '').replace('https://github.com/', '').split('/')[0]?.toLowerCase();
+  return OFFICIAL_GITHUB_ORGS.has(owner);
+}
+
+function getFeedLane(article: AiNewsArticle): string {
+  const isDeveloperSignal = article.contentLane === 'developer_signal' || article.signalType === 'developer_repo';
+
+  if (isDeveloperSignal) return "Developer Signals";
+
+  // Official Updates: only official sources AND (non-GitHub OR verified GitHub org)
+  const isOfficialCandidate =
+    (article.verificationStatus === "verified" || article.isOfficialSource || article.isPrimarySource)
+    && isOfficialGithubSource(article)
+    && article.aiRelevanceScore >= 80;
+
+  if (isOfficialCandidate) return "Official Updates";
+  if (article.category === "models") return "Model Releases";
+  if (article.category === "research") return "Research Pulse";
+  if (article.category === "policy" || article.category === "safety") return "Policy & Legal";
+  if (article.category === "tools" || article.category === "open-source") return "Tools & Open Source";
+  if (article.category === "funding" || article.category === "companies") return "Breaking AI";
+  return "Adjacent Signals";
 }
 
 function groupByFeedLane(articles: AiNewsArticle[]) {
-  const order = ["Breaking AI", "Official Updates", "Model Releases", "Research Pulse", "Policy & Legal", "Tools & Open Source", "Adjacent Signals"]
+  // Developer Signals always last
+  const order = ["Breaking AI", "Official Updates", "Model Releases", "Research Pulse", "Policy & Legal", "Tools & Open Source", "Adjacent Signals", "Developer Signals"];
   const groups = new Map<string, AiNewsArticle[]>()
 
   articles.forEach((article) => {
@@ -121,8 +150,10 @@ function getLeadCandidate(articles: AiNewsArticle[]) {
   })[0]
 }
 
-export function LatestAiFeed({ articles: initialArticles, lockedCategory, heading = "Latest AI Feed" }: LatestAiFeedProps) {
-  const [activeCategory, setActiveCategory] = React.useState<AiNewsCategory | "all">(lockedCategory || "all")
+const GITHUB_DENSITY_CAP = 3; // max GitHub items before forcing them to "View more developer signals"
+
+export function LatestAiFeed({ articles: initialArticles, devSignalArticles = [], lockedCategory, heading = "Latest AI Feed" }: LatestAiFeedProps) {
+  const [activeCategory, setActiveCategory] = React.useState<AiNewsCategory | "all" | "developer_signals">(lockedCategory || "all")
   const [articles, setArticles] = React.useState<AiNewsArticle[]>(initialArticles)
   const [lastPublishedAt, setLastPublishedAt] = React.useState<string | null>(
     initialArticles.length > 0 ? initialArticles[initialArticles.length - 1].publishedAt : null
@@ -131,11 +162,18 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
   const [hasMore, setHasMore] = React.useState(initialArticles.length >= INITIAL_VISIBLE_COUNT)
   const [visibleCount, setVisibleCount] = React.useState(INITIAL_VISIBLE_COUNT)
 
-  const handleCategoryChange = async (cat: AiNewsCategory | "all") => {
+  const handleCategoryChange = async (cat: AiNewsCategory | "all" | "developer_signals") => {
     setActiveCategory(cat)
     setIsLoadingMore(true)
     setVisibleCount(INITIAL_VISIBLE_COUNT)
     try {
+      // Developer Signals tab shows only dev signal items
+      if (cat === "developer_signals") {
+        setArticles(devSignalArticles)
+        setLastPublishedAt(devSignalArticles.length > 0 ? devSignalArticles[devSignalArticles.length - 1].publishedAt : null)
+        setHasMore(false)
+        return;
+      }
       const categoryArticles = cat === "all" ? initialArticles : initialArticles.filter((article) => articleMatchesCategoryIntent(article, cat))
       setArticles(categoryArticles)
       setLastPublishedAt(categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null)
@@ -144,7 +182,7 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
       // If we don't have many articles for this category in the initial payload, fetch some right away
       if (categoryArticles.length < 15) {
         const lastDate = categoryArticles.length > 0 ? categoryArticles[categoryArticles.length - 1].publishedAt : null;
-        const fetched = await fetchMoreArticles(lastDate, 40, cat)
+        const fetched = await fetchMoreArticles(lastDate, 40, cat as AiNewsCategory | "all")
         if (fetched.length > 0) {
            setArticles(prev => {
               const existingIds = new Set(prev.map(a => a.id))
@@ -195,9 +233,27 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
     }
   }
 
-  const renderableArticles = articles
-    .filter((article) => canRenderOnHomepage(article).canRender)
-    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+  const isDevSignalsView = activeCategory === "developer_signals";
+
+  // In default view: cap GitHub items at 20% of feed or 3 items max (whichever is smaller)
+  const renderableArticles = React.useMemo(() => {
+    const base = articles
+      .filter((article) => canRenderOnHomepage(article).canRender)
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+
+    if (isDevSignalsView || activeCategory !== "all") return base;
+
+    // Apply GitHub density cap to default "All Intelligence" view
+    let githubCount = 0;
+    const githubMax = Math.min(GITHUB_DENSITY_CAP, Math.floor(base.length * 0.2));
+    return base.filter((article) => {
+      if (article.rawProvider === 'github' || article.contentLane === 'developer_signal') {
+        if (githubCount >= githubMax) return false;
+        githubCount++;
+      }
+      return true;
+    });
+  }, [articles, activeCategory, isDevSignalsView]);
 
   const availableCategories = React.useMemo(() => {
     if (lockedCategory) return CATEGORIES
@@ -290,8 +346,23 @@ export function LatestAiFeed({ articles: initialArticles, lockedCategory, headin
                 <div className="divide-y divide-border-subtle">
                   {timelineGroups.map((group) => (
                     <div key={group.lane}>
-                      <div className="bg-surface/50 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-signal-cyan">
-                        {group.lane}
+                      <div className={
+                        group.lane === "Developer Signals"
+                          ? "flex items-center justify-between bg-surface/50 px-4 py-2"
+                          : "bg-surface/50 px-4 py-2"
+                      }>
+                        <span className={
+                          group.lane === "Developer Signals"
+                            ? "text-[10px] font-bold uppercase tracking-[0.18em] text-signal-amber"
+                            : "text-[10px] font-bold uppercase tracking-[0.18em] text-signal-cyan"
+                        }>
+                          {group.lane}
+                        </span>
+                        {group.lane === "Developer Signals" && (
+                          <span className="rounded border border-signal-amber/20 bg-signal-amber/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-signal-amber">
+                            Early Warning · Unverified
+                          </span>
+                        )}
                       </div>
                       <div className="divide-y divide-border-subtle">
                         {group.articles.map((article) => (
