@@ -49,11 +49,16 @@ export function SystemStatusBar({
   const sourceCount = metrics.sourcesScanned ?? sourceHealth.totalCount
   const lastIngest = sourceHealth.lastSuccessfulIngest || metrics.lastUpdated
 
+  let formattedSourceCount = sourceCount ? `${sourceCount}` : "Live"
+  if (sourceCount && sourceCount >= 1000) {
+    formattedSourceCount = `${Math.floor(sourceCount / 1000)}k+`
+  }
+
   const stats = [
     {
       icon: RadioTower,
       label: "Sources monitored",
-      value: sourceCount ? `${sourceCount}` : "Live",
+      value: formattedSourceCount,
     },
     {
       icon: TrendingUp,

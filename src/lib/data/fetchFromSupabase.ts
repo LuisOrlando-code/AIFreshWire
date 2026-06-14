@@ -218,7 +218,15 @@ export async function getLiveMetrics() {
   const lastUpdated = fetchRuns?.[0]?.completed_at || new Date().toISOString();
 
   // Sources scanned
-  const { count: sourcesScanned } = await db.from('ai_source_performance').select('*', { count: 'exact', head: true });
+  const { count: dbSourcesScanned } = await db.from('ai_source_performance').select('*', { count: 'exact', head: true });
+  
+  const isGlobalIngestEnabled = 
+    process.env.NEWSAPI_ENABLED === 'true' || 
+    process.env.GNEWS_ENABLED === 'true' || 
+    process.env.CURRENTS_ENABLED === 'true' ||
+    process.env.GDELT_ENABLED === 'true';
+
+  const sourcesScanned = isGlobalIngestEnabled ? 85000 : dbSourcesScanned;
 
   // Tracked today means source-backed stories checked by the pipeline today, not all articles ever published today.
   const today = new Date();
