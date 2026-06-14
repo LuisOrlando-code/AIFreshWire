@@ -125,7 +125,7 @@ export function IntelligenceWatchlistTabs({ articles }: { articles: AiNewsArticl
               {rows.map((article) => (
                 <Link
                   key={article.id}
-                  href={`/article/${article.slug}`}
+                  href={`/news/${article.slug}`}
                   className="group rounded-lg border border-border-subtle bg-background/45 p-4 transition-colors hover:border-signal-cyan/35 hover:bg-background/70"
                 >
                   <div className="mb-3 flex flex-wrap items-center gap-2">

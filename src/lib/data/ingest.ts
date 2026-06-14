@@ -12,6 +12,7 @@ import { assignEntityRoles } from '../signal/entityRoles';
 import { enrichIntelligenceCopy } from '../signal/intelligenceCopy';
 import { scoreRepoQuality } from '../signal/repoQuality';
 import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classifyTopic';
+import { fetchOgImage } from '../utils/fetchOgImage';
 
 // Connectors
 import { fetchAnthropicNews } from '../api/anthropic';
@@ -287,6 +288,9 @@ export async function runIngestionPipeline() {
         article.whoIsAffected = copy.whoIsAffected;
         article.whatToWatchNext = copy.whatToWatchNext;
 
+        // Fetch og:image asynchronously for the article
+        article.imageUrl = await fetchOgImage(article.sourceUrl || article.url) || undefined;
+
         // Stage 4: Deduplication
         const { data: existing } = await supabase
           .from('ai_articles')
@@ -318,6 +322,7 @@ export async function runIngestionPipeline() {
             what_changed: article.whatChanged,
             who_is_affected: article.whoIsAffected,
             what_to_watch_next: article.whatToWatchNext,
+            image_url: article.imageUrl,
           }).eq('id', existing.id);
           report.updated++;
           totalUpdated++;
@@ -363,6 +368,7 @@ export async function runIngestionPipeline() {
           what_changed: article.whatChanged,
           who_is_affected: article.whoIsAffected,
           what_to_watch_next: article.whatToWatchNext,
+          image_url: article.imageUrl,
         }).select('id').single();
 
         if (insertError) {

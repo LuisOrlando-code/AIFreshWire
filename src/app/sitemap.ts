@@ -1,12 +1,14 @@
 import { MetadataRoute } from 'next';
 import { siteMetadata } from '@/lib/seo/siteMetadata';
+import { supabaseAdmin } from '@/lib/supabase/client';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Static Routes
   const routes = [
     '',
     '/latest',
+    '/analysis',
     '/briefing',
-    '/search',
     '/newsletter',
     '/advertise',
     '/pro',
@@ -20,5 +22,34 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === '' ? 1 : 0.8,
   }));
 
-  return [...routes];
+  // Dynamic News Routes
+  const { data: newsArticles } = await supabaseAdmin
+    .from('ai_articles')
+    .select('slug, published_at')
+    .order('published_at', { ascending: false })
+    .limit(1000);
+
+  const newsRoutes = (newsArticles || []).map((article: { slug: string; published_at: string }) => ({
+    url: `${siteMetadata.url}/news/${article.slug}`,
+    lastModified: article.published_at || new Date().toISOString(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  // Dynamic Analysis Routes (Published Drafts only)
+  const { data: analysisArticles } = await supabaseAdmin
+    .from('blog_drafts')
+    .select('slug, updated_at')
+    .eq('status', 'published')
+    .order('updated_at', { ascending: false })
+    .limit(500);
+
+  const analysisRoutes = (analysisArticles || []).map((article: { slug: string; updated_at: string | null }) => ({
+    url: `${siteMetadata.url}/analysis/${article.slug}`,
+    lastModified: article.updated_at || new Date().toISOString(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.9, // Higher priority for editorial content
+  }));
+
+  return [...routes, ...newsRoutes, ...analysisRoutes];
 }

@@ -15,6 +15,17 @@ export interface OpenRouterOptions {
   top_p?: number;
   max_tokens?: number;
   response_format?: { type: "json_object" };
+  tools?: Array<{
+    type: "openrouter:web_search";
+    parameters?: {
+      engine?: "auto" | "native" | "exa" | "firecrawl" | "parallel" | "perplexity";
+      max_results?: number;
+      max_total_results?: number;
+      search_context_size?: "low" | "medium" | "high";
+      allowed_domains?: string[];
+      excluded_domains?: string[];
+    };
+  }>;
 }
 
 export async function callOpenRouter(options: OpenRouterOptions) {
@@ -31,6 +42,7 @@ export async function callOpenRouter(options: OpenRouterOptions) {
       "HTTP-Referer": process.env.AIFRESHWIRE_BASE_URL || "https://www.aifreshwire.com",
       "X-Title": "AIFreshWire Editorial Engine",
     },
+    signal: AbortSignal.timeout(300000), // 5 minute timeout
     body: JSON.stringify({
       model: options.model,
       messages: options.messages,
@@ -38,6 +50,7 @@ export async function callOpenRouter(options: OpenRouterOptions) {
       top_p: options.top_p,
       max_tokens: options.max_tokens,
       response_format: options.response_format,
+      tools: options.tools,
     }),
   });
 
@@ -48,8 +61,14 @@ export async function callOpenRouter(options: OpenRouterOptions) {
 
   const data = await response.json();
   if (!data.choices || data.choices.length === 0) {
+    console.error("OpenRouter returned no choices:", JSON.stringify(data, null, 2));
     throw new Error("No choices returned from OpenRouter.");
   }
 
-  return data.choices[0].message.content;
+  const content = data.choices[0].message?.content;
+  if (content === null || content === undefined) {
+    console.error("OpenRouter returned null/undefined content:", JSON.stringify(data, null, 2));
+  }
+
+  return content;
 }

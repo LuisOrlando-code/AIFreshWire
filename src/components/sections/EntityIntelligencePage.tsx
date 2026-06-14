@@ -37,7 +37,7 @@ export function EntityIntelligencePage({ entity, articles }: { entity: EntityDef
             <section className="rounded-xl border border-signal-cyan/30 bg-[linear-gradient(135deg,rgba(0,229,255,0.10),rgba(17,24,29,0.88)_45%,rgba(5,6,8,0.98))] p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-signal-cyan">Top story this week</p>
               <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-foreground sm:text-3xl">
-                <Link href={`/article/${data.topStory.slug}`} className="hover:text-signal-cyan">
+                <Link href={`/news/${data.topStory.slug}`} className="hover:text-signal-cyan">
                   {data.topStory.title}
                 </Link>
               </h2>
@@ -86,7 +86,7 @@ export function EntityIntelligencePage({ entity, articles }: { entity: EntityDef
                     <VerificationBadge status={article.verificationStatus} />
                   </div>
                   <h3 className="font-bold leading-snug text-foreground">
-                    <Link href={`/article/${article.slug}`} className="hover:text-signal-cyan">{article.title}</Link>
+                    <Link href={`/news/${article.slug}`} className="hover:text-signal-cyan">{article.title}</Link>
                   </h3>
                   <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground-secondary">{article.dek || article.summary}</p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground-muted">
