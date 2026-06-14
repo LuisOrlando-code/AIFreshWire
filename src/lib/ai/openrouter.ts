@@ -28,18 +28,28 @@ export interface OpenRouterOptions {
   }>;
 }
 
+function cleanHeaderEnvValue(value: string | undefined, fallback = "") {
+  return (value || fallback)
+    .replace(/^\uFEFF/, "")
+    .replace(/\uFEFF/g, "")
+    .trim()
+    .replace(/^['"]|['"]$/g, "")
+    .replace(/[\r\n]/g, "");
+}
+
 export async function callOpenRouter(options: OpenRouterOptions) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = cleanHeaderEnvValue(process.env.OPENROUTER_API_KEY);
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set.");
   }
+  const referer = cleanHeaderEnvValue(process.env.AIFRESHWIRE_BASE_URL, "https://www.aifreshwire.com");
 
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.AIFRESHWIRE_BASE_URL || "https://www.aifreshwire.com",
+      "HTTP-Referer": referer,
       "X-Title": "AIFreshWire Editorial Engine",
     },
     signal: AbortSignal.timeout(300000), // 5 minute timeout
