@@ -9,6 +9,7 @@ import { ScoreBadge } from '@/components/cards/ScoreBadge';
 import { ExternalLink, CheckCircle, Clock } from 'lucide-react';
 import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
 import { buildArticleIntelligence } from '@/lib/intelligence/dailyBriefing';
+import { getEntityDefinition } from "@/lib/intelligence/entityGraph";
 
 import { siteMetadata } from '@/lib/seo/siteMetadata';
 
@@ -214,21 +215,51 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               <div className="rounded-lg border border-border-subtle bg-surface p-5">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-foreground-muted mb-4">Related Entities</h3>
                 <div className="flex flex-wrap gap-2">
-                  {article.relatedCompanies?.map(company => (
-                    <Link href={`/companies/${company.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={company} className="inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize hover:border-signal-cyan/40 hover:text-signal-cyan">
-                      {company}
-                    </Link>
-                  ))}
-                  {article.relatedModels?.map(model => (
-                    <Link href={`/models/${model.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={model} className="inline-flex items-center rounded border border-signal-cyan/20 bg-signal-cyan/5 px-2.5 py-1 text-xs font-medium text-signal-cyan capitalize hover:bg-signal-cyan/10">
-                      {model}
-                    </Link>
-                  ))}
-                  {intelligence.relatedTopics.map(topic => (
-                    <Link href={`/topics/${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} key={topic} className="inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize hover:border-signal-cyan/40 hover:text-signal-cyan">
-                      {topic}
-                    </Link>
-                  ))}
+                  {article.relatedCompanies?.map(company => {
+                    const slug = company.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+                    const isEntity = !!getEntityDefinition("company", slug);
+                    const classes = "inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize";
+                    
+                    return isEntity ? (
+                      <Link href={`/companies/${slug}`} key={company} className={`${classes} hover:border-signal-cyan/40 hover:text-signal-cyan`}>
+                        {company}
+                      </Link>
+                    ) : (
+                      <span key={company} className={classes}>
+                        {company}
+                      </span>
+                    );
+                  })}
+                  {article.relatedModels?.map(model => {
+                    const slug = model.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+                    const isEntity = !!getEntityDefinition("model", slug);
+                    const classes = "inline-flex items-center rounded border border-signal-cyan/20 bg-signal-cyan/5 px-2.5 py-1 text-xs font-medium text-signal-cyan capitalize";
+                    
+                    return isEntity ? (
+                      <Link href={`/models/${slug}`} key={model} className={`${classes} hover:bg-signal-cyan/10`}>
+                        {model}
+                      </Link>
+                    ) : (
+                      <span key={model} className={classes}>
+                        {model}
+                      </span>
+                    );
+                  })}
+                  {intelligence.relatedTopics.map(topic => {
+                    const slug = topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+                    const isEntity = !!getEntityDefinition("topic", slug);
+                    const classes = "inline-flex items-center rounded border border-border-subtle bg-background px-2.5 py-1 text-xs font-medium text-foreground-secondary capitalize";
+                    
+                    return isEntity ? (
+                      <Link href={`/topics/${slug}`} key={topic} className={`${classes} hover:border-signal-cyan/40 hover:text-signal-cyan`}>
+                        {topic}
+                      </Link>
+                    ) : (
+                      <span key={topic} className={classes}>
+                        {topic}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             )}
