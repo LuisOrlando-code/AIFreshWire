@@ -15,6 +15,7 @@ export interface OpenRouterOptions {
   top_p?: number;
   max_tokens?: number;
   response_format?: { type: "json_object" };
+  timeoutMs?: number;
   tools?: Array<{
     type: "openrouter:web_search";
     parameters?: {
@@ -52,7 +53,7 @@ export async function callOpenRouter(options: OpenRouterOptions) {
       "HTTP-Referer": referer,
       "X-Title": "AIFreshWire Editorial Engine",
     },
-    signal: AbortSignal.timeout(300000), // 5 minute timeout
+    signal: AbortSignal.timeout(options.timeoutMs ?? 55000),
     body: JSON.stringify({
       model: options.model,
       messages: options.messages,

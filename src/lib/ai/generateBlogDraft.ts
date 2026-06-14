@@ -81,6 +81,9 @@ export async function generateBlogDraft(params: {
   sources: unknown[];
   internalLinks: string[];
   entities: string[];
+  maxTokens?: number;
+  timeoutMs?: number;
+  retryOnFailure?: boolean;
 }): Promise<{ success: true; data: BlogDraft } | { success: false; error: string; rawOutput?: string }> {
   
   const userPrompt = blogUserPromptTemplate
@@ -103,7 +106,8 @@ export async function generateBlogDraft(params: {
       ],
       temperature: 0.35,
       top_p: 0.9,
-      max_tokens: 16000,
+      max_tokens: params.maxTokens ?? 16000,
+      timeoutMs: params.timeoutMs,
     });
 
     const parsed = parseModelJson(rawOutput);
@@ -120,6 +124,10 @@ export async function generateBlogDraft(params: {
     return { success: true, data: validated };
   } catch (error) {
     console.error("Initial generation failed or invalid JSON:", error);
+
+    if (params.retryOnFailure === false) {
+      return { success: false, error: error instanceof Error ? error.message : "Failed to generate valid draft", rawOutput };
+    }
     
     // Retry once with a repair prompt
     try {
@@ -134,7 +142,8 @@ export async function generateBlogDraft(params: {
         ],
         temperature: 0.1,
         top_p: 0.9,
-        max_tokens: 16000,
+        max_tokens: params.maxTokens ?? 16000,
+        timeoutMs: params.timeoutMs,
       });
 
       const parsed = parseModelJson(repairOutput);

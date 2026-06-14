@@ -57,6 +57,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
   // Saving state
   const [isPending, startTransition] = useTransition();
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success" | "error" | "deleting" | "finding_sources" | "updating_draft">("idle");
+  const [successMessage, setSuccessMessage] = useState("Draft saved successfully");
   const [errorMessage, setErrorMessage] = useState("");
 
   const publishBlockers = (adminMetadata.admin_publish_blockers as string[]) || [];
@@ -82,6 +83,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
 
         if (error) throw error;
         
+        setSuccessMessage("Draft saved successfully");
         setSaveStatus("success");
         setTimeout(() => setSaveStatus("idle"), 2000);
         router.refresh(); // Refresh page to update server data
@@ -115,6 +117,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
 
         if (error) throw error;
         
+        setSuccessMessage("Draft approved for publishing");
         setSaveStatus("success");
         setTimeout(() => setSaveStatus("idle"), 2000);
         router.refresh();
@@ -178,7 +181,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: initialDraft.id }),
       });
-      const data = await readApiJson<{ error?: string; draft?: Partial<DraftEditorProps["draft"]> }>(res);
+      const data = await readApiJson<{ error?: string; warning?: string; draft?: Partial<DraftEditorProps["draft"]> }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to update draft");
 
       const updatedDraft = data.draft;
@@ -193,6 +196,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
       setImageUrl(updatedDraft.image_url || "");
       setAdminMetadata(updatedDraft.admin_metadata || {});
 
+      setSuccessMessage(data.warning || "Draft updated successfully");
       setSaveStatus("success");
       setTimeout(() => setSaveStatus("idle"), 2000);
       router.refresh();
@@ -216,7 +220,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
       {saveStatus === "success" && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-lg border border-emerald-900/50 bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-400 shadow-xl shadow-black/50">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          Draft saved successfully
+          {successMessage}
         </div>
       )}
       {saveStatus === "error" && (

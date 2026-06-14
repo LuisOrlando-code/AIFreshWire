@@ -14,6 +14,8 @@ type BlogDraftRow = {
   title: string | null;
   excerpt: string | null;
   slug: string | null;
+  body_markdown?: string | null;
+  admin_metadata?: Record<string, unknown> | null;
   source_urls: string[] | null;
   image_url?: string | null;
 };
@@ -28,6 +30,24 @@ function domainFromUrl(url: string) {
 
 function keywordFromDraft(draft: BlogDraftRow) {
   return draft.title || draft.excerpt || draft.slug?.replace(/-/g, " ") || "AI news analysis";
+}
+
+function sourceEvidenceMarkdown(sourceUrls: string[]) {
+  const lines = sourceUrls.map((url) => `- [${domainFromUrl(url)}](${url})`);
+  return `## Source Evidence\n\n${lines.join("\n")}`;
+}
+
+function upsertSourceEvidenceSection(bodyMarkdown: string | null | undefined, sourceUrls: string[]) {
+  const body = (bodyMarkdown || "").trim();
+  const evidence = sourceEvidenceMarkdown(sourceUrls);
+  if (!body) return evidence;
+
+  const sectionPattern = /\n?## Source Evidence[\s\S]*?(?=\n## |\s*$)/i;
+  if (sectionPattern.test(body)) {
+    return body.replace(sectionPattern, `\n\n${evidence}\n`).trim();
+  }
+
+  return `${body}\n\n${evidence}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -76,10 +96,47 @@ export async function POST(request: NextRequest) {
       sources,
       internalLinks: ["/latest", "/briefing", "/analysis"],
       entities: [],
+      maxTokens: 6000,
+      timeoutMs: 22000,
+      retryOnFailure: false,
     });
 
     if (!updatedDraft.success) {
-      return NextResponse.json({ error: updatedDraft.error, rawOutput: updatedDraft.rawOutput }, { status: 500 });
+      console.error("[update-draft] AI update failed, saving source-evidence fallback:", updatedDraft.error);
+
+      const fallbackMetadata = {
+        ...(draft.admin_metadata || {}),
+        admin_publish_blockers: sourceUrls.length >= 2 ? [] : ["needs_second_source_or_override"],
+        minimum_publish_sources_met: sourceUrls.length >= 2,
+        source_url_count: sourceUrls.length,
+        last_ai_update_at: new Date().toISOString(),
+        last_ai_update_status: "fallback_source_evidence_only",
+        last_ai_update_error: updatedDraft.error,
+      };
+
+      const { data: fallbackDraft, error: fallbackError } = await supabaseAdmin
+        .from("blog_drafts")
+        .update({
+          body_markdown: upsertSourceEvidenceSection(draft.body_markdown, sourceUrls),
+          source_urls: sourceUrls,
+          status: "review",
+          human_review_required: true,
+          admin_metadata: fallbackMetadata,
+        } as unknown as never)
+        .eq("id", id)
+        .select("*")
+        .single();
+
+      if (fallbackError) {
+        console.error("[update-draft] Supabase fallback update error:", fallbackError);
+        return NextResponse.json({ error: "AI timed out and fallback save failed." }, { status: 500 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        draft: fallbackDraft,
+        warning: "AI rewrite timed out, so AIFreshWire saved the updated source evidence and review metadata instead.",
+      });
     }
 
     const generated = updatedDraft.data;
