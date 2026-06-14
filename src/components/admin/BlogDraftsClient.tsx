@@ -148,6 +148,7 @@ function GenerateModal({
 }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [keyword, setKeyword] = useState("");
+  const [isGeneratingKeyword, setIsGeneratingKeyword] = useState(false);
   const [state, setState] = useState<GenerateState>({ phase: "idle" });
   const [isPending, startTransition] = useTransition();
   const [showAll, setShowAll] = useState(false);
@@ -162,6 +163,34 @@ function GenerateModal({
       return next;
     });
   }, []);
+
+  const handleAutoGenerateKeyword = async () => {
+    if (selectedIds.size === 0) {
+      alert("Please select at least one article first.");
+      return;
+    }
+    
+    setIsGeneratingKeyword(true);
+    try {
+      const selectedArticles = articles.filter((a) => selectedIds.has(a.id));
+      const res = await fetch("/api/admin/generate-keyword", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ articles: selectedArticles }),
+      });
+      const data = await res.json();
+      if (data.success && data.keyword) {
+        setKeyword(data.keyword);
+      } else {
+        alert(data.error || "Failed to generate keyword");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error while generating keyword.");
+    } finally {
+      setIsGeneratingKeyword(false);
+    }
+  };
 
   const handleGenerate = () => {
     if (!keyword.trim() || selectedIds.size === 0) return;
@@ -261,12 +290,27 @@ function GenerateModal({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* Keyword */}
           <div>
-            <label
-              htmlFor="keyword-input"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400"
-            >
-              Primary Keyword / Topic
-            </label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="keyword-input"
+                className="block text-xs font-semibold uppercase tracking-wider text-zinc-400"
+              >
+                Primary Keyword / Topic
+              </label>
+              <button
+                type="button"
+                onClick={handleAutoGenerateKeyword}
+                disabled={isGeneratingKeyword || selectedIds.size === 0}
+                className="flex items-center gap-1.5 rounded bg-cyan-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400 transition hover:bg-cyan-500/20 disabled:opacity-50"
+              >
+                {isGeneratingKeyword ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3 w-3" />
+                )}
+                Auto-Generate with Gemma
+              </button>
+            </div>
             <input
               id="keyword-input"
               type="text"
