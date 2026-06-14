@@ -60,6 +60,7 @@ import { Footer } from "@/components/layout/Footer";
 import { AiStockTicker } from "@/components/market/AiStockTicker";
 
 import { headers } from 'next/headers'
+import Script from 'next/script';
 
 export default async function RootLayout({
   children,
@@ -94,21 +95,24 @@ export default async function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased dark`}
+      suppressHydrationWarning
     >
       <head>
-        <script
+        <Script
           async
           nonce={nonce}
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9712970521775555"
           crossOrigin="anonymous"
+          strategy="afterInteractive"
         />
         <script
           nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          suppressHydrationWarning
         />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-signal-cyan selection:text-black">
+      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-signal-cyan selection:text-black" suppressHydrationWarning>
         <SiteHeader />
         <AiStockTicker nonce={nonce} />
         <main className="flex-1 flex flex-col">{children}</main>
