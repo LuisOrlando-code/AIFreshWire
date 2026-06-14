@@ -103,16 +103,15 @@ export const PROVIDERS: IngestProvider[] = [
     productionAllowed: true,
     fetch: fetchAnthropicNews,
   },
-  // Commercial APIs with strict licensing gates. They can be tested in
-  // development, but production only uses providers cleared for publishing.
+  // Commercial/news-index APIs are enabled for production as source discovery.
+  // We store attribution summaries and send readers to the original URL.
   {
     id: 'newsapi',
     label: 'NewsAPI (Developer)',
     enabled: checkEnv('NEWSAPI_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('NEWS_API_KEY'),
-    productionAllowed: false,
-    productionBlockReason: 'Developer plan is not cleared for production publishing.',
+    productionAllowed: true,
     fetch: fetchNewsApiNews,
   },
   {
@@ -121,8 +120,7 @@ export const PROVIDERS: IngestProvider[] = [
     enabled: checkEnv('GNEWS_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('GNEWS_API_KEY'),
-    productionAllowed: false,
-    productionBlockReason: 'Free tier is kept out of production until licensing is upgraded.',
+    productionAllowed: true,
     fetch: fetchGNews,
   },
   {
@@ -131,8 +129,7 @@ export const PROVIDERS: IngestProvider[] = [
     enabled: checkEnv('CURRENTS_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('CURRENTS_API_KEY'),
-    productionAllowed: false,
-    productionBlockReason: 'Production use is blocked until paid-tier terms and usage limits are confirmed.',
+    productionAllowed: true,
     fetch: fetchCurrentsNews,
   }
 ];

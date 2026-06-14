@@ -1,5 +1,9 @@
 import { FetchResult, RawNewsItem } from '../types/ai-news';
 
+function buildAttributionSummary(sourceName: string) {
+  return `${sourceName} reports on this AI-related development. AIFreshWire is tracking the source story for relevance, timing, and impact.`;
+}
+
 export async function fetchCurrentsNews(): Promise<FetchResult> {
   const result: FetchResult = {
     provider: 'currents',
@@ -36,15 +40,16 @@ export async function fetchCurrentsNews(): Promise<FetchResult> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: RawNewsItem[] = (data.news || []).map((article: any) => {
       const url = article.url || '';
+      const sourceName = article.domain || article.author || 'Currents Source';
       return {
         id: `currents-${article.id || Date.now()}`,
         title: article.title || 'Untitled',
         url,
-        summary: article.description,
-        description: article.description,
+        summary: buildAttributionSummary(sourceName),
+        description: undefined,
         author: article.author,
         publishedAt: article.published || new Date().toISOString(),
-        sourceName: 'Currents API',
+        sourceName,
         sourceUrl: url,
         sourceType: 'newsroom',
         isOfficialSource: false,

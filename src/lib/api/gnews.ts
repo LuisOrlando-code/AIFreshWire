@@ -1,5 +1,9 @@
 import { FetchResult, RawNewsItem } from '../types/ai-news';
 
+function buildAttributionSummary(sourceName: string) {
+  return `${sourceName} reports on this AI-related development. AIFreshWire is tracking the source story for relevance, timing, and impact.`;
+}
+
 export async function fetchGNews(): Promise<FetchResult> {
   const result: FetchResult = {
     provider: 'gnews',
@@ -32,15 +36,16 @@ export async function fetchGNews(): Promise<FetchResult> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: RawNewsItem[] = (data.articles || []).map((article: any, index: number) => {
       const url = article.url || '';
+      const sourceName = article.source?.name || 'GNews Source';
       return {
         id: `gnews-${index}-${Date.now()}`,
         title: article.title || 'Untitled',
         url,
-        summary: article.description || article.content,
-        description: article.description,
+        summary: buildAttributionSummary(sourceName),
+        description: undefined,
         publishedAt: article.publishedAt || new Date().toISOString(),
-        sourceName: article.source?.name || 'GNews Source',
-        sourceUrl: article.source?.url || url,
+        sourceName,
+        sourceUrl: url,
         sourceType: 'newsroom',
         isOfficialSource: false,
         rawProvider: 'gnews',
