@@ -308,7 +308,7 @@ function GenerateModal({
                 ) : (
                   <Sparkles className="h-3 w-3" />
                 )}
-                Auto-Generate with AI
+                Auto-Generate with Gemma
               </button>
             </div>
             <input
@@ -483,7 +483,7 @@ export function BlogDraftsClient({
             status: "draft",
             ai_model_name:
               process.env.NEXT_PUBLIC_OPENROUTER_BLOG_MODEL_DISPLAY ||
-              "nex-agi/nex-n2-pro:free",
+              "google/gemma-4-26b-a4b-it:free",
             source_urls: [],
             generated_at: new Date().toISOString(),
             human_review_required: true,

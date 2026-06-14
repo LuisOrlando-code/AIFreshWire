@@ -94,7 +94,7 @@ export async function generateBlogDraft(params: {
     .replace('{entitiesJson}', JSON.stringify(params.entities, null, 2))
     .replace('{currentDate}', new Date().toISOString());
 
-  const model = process.env.OPENROUTER_BLOG_MODEL || "nex-agi/nex-n2-pro:free";
+  const model = process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free";
 
   let rawOutput = '';
   try {

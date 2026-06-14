@@ -23,7 +23,7 @@ Do not include quotes, markdown, or any conversational text. Reply with ONLY the
 Articles:
 ${contextText}`;
 
-    const model = process.env.OPENROUTER_SEO_MODEL || "meta-llama/llama-3.1-8b-instruct:free";
+    const model = process.env.OPENROUTER_SEO_MODEL || "google/gemma-4-26b-a4b-it:free";
 
     const result = await callOpenRouter({
       model,
