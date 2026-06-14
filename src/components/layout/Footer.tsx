@@ -59,7 +59,12 @@ export function Footer() {
         </div>
       </div>
       <div className="container mx-auto mt-12 border-t border-border-subtle px-4 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground-muted">
-        <div>&copy; {new Date().getFullYear()} AIFreshWire. All rights reserved.</div>
+        <div className="flex flex-col gap-1">
+          <div>&copy; {new Date().getFullYear()} AIFreshWire. All rights reserved.</div>
+          <div>
+            Developed by <a href="https://www.gerquiaabner.com/" target="_blank" rel="noopener noreferrer" className="text-foreground-secondary hover:text-signal-cyan transition-colors">GerQuia Abner</a>
+          </div>
+        </div>
         <div className="flex items-center gap-4">
           <a href="https://x.com/AIFreshWire" target="_blank" rel="noopener noreferrer" className="hover:text-signal-cyan transition-colors" aria-label="X (formerly Twitter)">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
