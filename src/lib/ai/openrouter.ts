@@ -58,6 +58,7 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
   ];
   const modelsToTry = [options.model, ...fallback];
   let lastError: Error | null = null;
+  let allRateLimited = true;
 
   for (const currentModel of modelsToTry) {
     try {
@@ -76,16 +77,34 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
           temperature: options.temperature,
           top_p: options.top_p,
           max_tokens: options.max_tokens,
-          response_format: options.response_format,
+          // Only send response_format if the model supports it (skip for fallbacks)
+          ...(currentModel === options.model && options.response_format
+            ? { response_format: options.response_format }
+            : {}),
           tools: options.tools,
         }),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        // 404 means the model doesn't exist — skip it
+        if (response.status === 404) {
+          console.warn(`Model ${currentModel} not found (404), skipping.`);
+          allRateLimited = false;
+          lastError = new Error(`Model ${currentModel} not found.`);
+          continue;
+        }
+        // 429 means rate limited — track it and keep trying
+        if (response.status === 429) {
+          console.warn(`Rate limited on model ${currentModel}, trying next fallback.`);
+          lastError = new Error(`Rate limit reached for all AI models. Please try again in a few minutes.`);
+          continue;
+        }
+        allRateLimited = false;
         throw new Error(`OpenRouter API error (${response.status}) for model ${currentModel}: ${errorText}`);
       }
 
+      allRateLimited = false;
       const data = await response.json();
       if (!data.choices || data.choices.length === 0) {
         throw new Error(`No choices returned from OpenRouter for model ${currentModel}.`);
@@ -98,10 +117,17 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
 
       return content;
     } catch (error: any) {
+      // Don't overwrite our clean rate-limit message with raw API errors
+      if (!error.message.includes("Rate limit reached")) {
+        allRateLimited = false;
+      }
       console.warn(`Failed with model ${currentModel}:`, error.message);
       lastError = error;
-      // Continue loop to try the next fallback model
     }
+  }
+
+  if (allRateLimited) {
+    throw new Error("Rate limit reached for all AI models. Please try again in a few minutes, or add credits at openrouter.ai.");
   }
 
   throw lastError || new Error("All OpenRouter models failed.");
