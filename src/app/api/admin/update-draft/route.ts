@@ -6,6 +6,9 @@ import { checkRateLimit } from "@/lib/api/rateLimit";
 import { generateBlogDraft } from "@/lib/ai/generateBlogDraft";
 import { supabaseAdmin } from "@/lib/supabase/client";
 
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
 type BlogDraftRow = {
   id: string;
   title: string | null;

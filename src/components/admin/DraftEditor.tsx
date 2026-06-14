@@ -24,6 +24,19 @@ interface DraftEditorProps {
   };
 }
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const text = await response.text();
+  if (!text.trim()) {
+    throw new Error(response.ok ? "Server returned an empty response." : `Server returned ${response.status} ${response.statusText || "without details"}.`);
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(response.ok ? "Server returned invalid JSON." : text.slice(0, 240));
+  }
+}
+
 export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
   const router = useRouter();
   const supabase = createSupabaseBrowserClient();
@@ -136,7 +149,7 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: initialDraft.id })
       });
-      const data = await res.json();
+      const data = await readApiJson<{ error?: string; body_markdown?: string; admin_metadata?: unknown }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to find sources");
 
       if (typeof data.body_markdown === "string") {
@@ -165,10 +178,10 @@ export function DraftEditor({ draft: initialDraft }: DraftEditorProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: initialDraft.id }),
       });
-      const data = await res.json();
+      const data = await readApiJson<{ error?: string; draft?: Partial<DraftEditorProps["draft"]> }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to update draft");
 
-      const updatedDraft = data.draft as Partial<DraftEditorProps["draft"]> | undefined;
+      const updatedDraft = data.draft;
       if (!updatedDraft) throw new Error("AI returned no updated draft.");
 
       setTitle(updatedDraft.title || "");

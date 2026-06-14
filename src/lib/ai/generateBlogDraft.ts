@@ -57,6 +57,24 @@ const blogDraftSchema = z.object({
 
 export type BlogDraft = z.infer<typeof blogDraftSchema>;
 
+function parseModelJson(output: string) {
+  const cleanedOutput = (output || "")
+    .replace(/^```json\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  if (!cleanedOutput) {
+    throw new Error("AI returned an empty response. Try updating the draft again or switch to another free model.");
+  }
+
+  try {
+    return JSON.parse(cleanedOutput);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid JSON";
+    throw new Error(`AI returned invalid JSON: ${message}`);
+  }
+}
+
 export async function generateBlogDraft(params: {
   primaryKeyword: string;
   secondaryKeywords: string[];
@@ -88,12 +106,7 @@ export async function generateBlogDraft(params: {
       max_tokens: 16000,
     });
 
-    const cleanedOutput = (rawOutput || "")
-      .replace(/^```json\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
-
-    const parsed = JSON.parse(cleanedOutput);
+    const parsed = parseModelJson(rawOutput);
     const validated = blogDraftSchema.parse(parsed);
 
     // Additional custom validations requested by user
@@ -124,12 +137,7 @@ export async function generateBlogDraft(params: {
         max_tokens: 16000,
       });
 
-      const cleanedRepair = (repairOutput || "")
-        .replace(/^```json\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-
-      const parsed = JSON.parse(cleanedRepair);
+      const parsed = parseModelJson(repairOutput);
       const validated = blogDraftSchema.parse(parsed);
       return { success: true, data: validated };
     } catch (retryError: unknown) {
