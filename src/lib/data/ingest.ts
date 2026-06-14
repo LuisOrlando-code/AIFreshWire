@@ -15,14 +15,7 @@ import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classify
 import { fetchOgImage } from '../utils/fetchOgImage';
 
 // Connectors
-import { fetchAnthropicNews } from '../api/anthropic';
-import { fetchArxivNews } from '../api/arxiv';
-import { fetchDevToNews } from '../api/devto';
-import { fetchGdeltNews } from '../api/gdelt';
-import { fetchGithubNews } from '../api/github';
-import { fetchGuardianNews } from '../api/guardian';
-import { fetchHackerNews } from '../api/hackernews';
-import { fetchRssNews } from '../api/rss';
+import { getActiveProviders } from '../ingest/providers';
 
 const getSupabase = () => {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -113,16 +106,28 @@ function determineContentLaneAndSignalType(
 export async function runIngestionPipeline() {
   const startTime = Date.now();
 
-  const results: FetchResult[] = await Promise.all([
-    fetchAnthropicNews(),
-    fetchArxivNews(),
-    fetchDevToNews(),
-    fetchGdeltNews(),
-    fetchGithubNews(),
-    fetchGuardianNews(),
-    fetchHackerNews(),
-    fetchRssNews()
-  ]);
+  const activeProviders = getActiveProviders();
+  if (process.env.INGEST_PROVIDER_DEBUG === 'true') {
+    console.log(`[Ingest] Active providers: ${activeProviders.map(p => p.id).join(', ')}`);
+  }
+
+  const settled = await Promise.allSettled(
+    activeProviders.map(p => p.fetch())
+  );
+
+  const results: FetchResult[] = settled.map((res, idx) => {
+    if (res.status === 'fulfilled') {
+      return res.value;
+    } else {
+      console.error(`[Ingest] Provider ${activeProviders[idx].id} threw unhandled exception:`, res.reason);
+      return {
+        provider: activeProviders[idx].id,
+        fetchedAt: new Date().toISOString(),
+        items: [],
+        error: String(res.reason?.message || res.reason)
+      };
+    }
+  });
 
   // Global counters
   let totalFetched = 0;

@@ -8,7 +8,7 @@ import { AdminSignOutButton } from '@/components/admin/AdminSignOutButton';
 import { RunIngestButton } from './RunIngestButton';
 import { mapArticleRow } from '@/lib/data/fetchFromSupabase';
 import { canRenderOnHomepage } from '@/lib/signal/sourceEvidence';
-
+import { PROVIDERS } from '@/lib/ingest/providers';
 export const metadata: Metadata = {
   title: 'Source Health - AIFreshWire Admin',
   robots: {
@@ -125,6 +125,87 @@ export default async function AdminSourceHealth() {
           <div className="text-2xl font-bold text-amber-400">{runs.reduce((acc, h) => acc + (h.rejected_low_relevance ?? 0), 0)}</div>
         </div>
       </div>
+      {/* Provider Health Panel */}
+      <div className="mb-8 bg-surface border border-border-subtle rounded-xl overflow-hidden">
+        <div className="border-b border-border-subtle px-6 py-4">
+          <h2 className="text-lg font-bold text-foreground">Provider Health</h2>
+          <p className="mt-1 text-sm text-foreground-secondary">
+            Operational state of each ingestion provider.
+          </p>
+        </div>
+        <div className="overflow-x-auto border-b border-border-subtle">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-elevated text-xs uppercase tracking-wider text-foreground-muted">
+              <tr>
+                <th className="px-6 py-4 font-bold">Provider</th>
+                <th className="px-6 py-4 font-bold">Enabled</th>
+                <th className="px-6 py-4 font-bold">Key</th>
+                <th className="px-6 py-4 font-bold">Production</th>
+                <th className="px-6 py-4 font-bold">Status</th>
+                <th className="px-6 py-4 font-bold">Fetched</th>
+                <th className="px-6 py-4 font-bold">Inserted</th>
+                <th className="px-6 py-4 font-bold">Rejected</th>
+                <th className="px-6 py-4 font-bold">Errors</th>
+                <th className="px-6 py-4 font-bold">Last Error</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {PROVIDERS.map((provider) => {
+                const providerRuns = runs.filter(r => r.provider === provider.id);
+                const lastRun = providerRuns[0];
+                const fetched = providerRuns.reduce((sum, r) => sum + r.articles_fetched, 0);
+                const inserted = providerRuns.reduce((sum, r) => sum + r.articles_inserted, 0);
+                const rejected = providerRuns.reduce((sum, r) => sum + ((r.rejected_low_relevance || 0) + (r.rejected_missing_source || 0) + (r.rejected_truth_audit || 0) + (r.rejected_invalid_url || 0) + (r.rejected_missing_date || 0)), 0);
+                const errorCount = providerRuns.filter(r => r.status === 'error').length;
+                
+                let status = 'Healthy';
+                let statusColor = 'text-emerald-400 bg-emerald-500/10';
+                
+                if (!provider.enabled) {
+                  status = 'Disabled';
+                  statusColor = 'text-foreground-muted bg-surface-elevated';
+                } else if (provider.requiresApiKey && !provider.hasApiKey) {
+                  status = 'Missing Key';
+                  statusColor = 'text-amber-400 bg-amber-500/10';
+                } else if (!provider.productionAllowed && process.env.NODE_ENV !== 'development') {
+                  status = 'Production Blocked';
+                  statusColor = 'text-rose-400 bg-rose-500/10';
+                } else if (errorCount > 0) {
+                  status = 'Failing';
+                  statusColor = 'text-rose-400 bg-rose-500/10';
+                } else if (lastRun?.error_message?.toLowerCase().includes('rate limit')) {
+                  status = 'Rate Limited';
+                  statusColor = 'text-amber-400 bg-amber-500/10';
+                } else if (lastRun && lastRun.articles_fetched === 0) {
+                  status = 'No Results';
+                  statusColor = 'text-foreground-secondary bg-surface-elevated';
+                } else if (lastRun && lastRun.articles_fetched > 0 && lastRun.articles_inserted === 0) {
+                  status = 'Rejected by Scoring';
+                  statusColor = 'text-amber-400 bg-amber-500/10';
+                }
+                
+                return (
+                  <tr key={provider.id} className="transition-colors hover:bg-surface-elevated/50">
+                    <td className="px-6 py-4 font-medium text-foreground">{provider.label}</td>
+                    <td className="px-6 py-4">{provider.enabled ? 'Yes' : 'No'}</td>
+                    <td className="px-6 py-4">{provider.requiresApiKey ? (provider.hasApiKey ? 'Yes' : 'No') : 'N/A'}</td>
+                    <td className="px-6 py-4">{provider.productionAllowed ? 'Yes' : 'No'}</td>
+                    <td className="px-6 py-4">
+                      <span className={`whitespace-nowrap rounded px-2 py-1 text-xs font-bold ${statusColor}`}>{status}</span>
+                    </td>
+                    <td className="px-6 py-4 font-mono">{fetched}</td>
+                    <td className="px-6 py-4 font-mono">{inserted}</td>
+                    <td className="px-6 py-4 font-mono">{rejected}</td>
+                    <td className="px-6 py-4 font-mono">{errorCount}</td>
+                    <td className="px-6 py-4 text-xs text-rose-400 truncate max-w-xs" title={lastRun?.error_message || ''}>{lastRun?.error_message || '-'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Pipeline Funnel Explainer */}
       <div className="mb-8 bg-surface border border-border-subtle rounded-xl p-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-foreground-muted mb-3">Pipeline Funnel (Last 50 Runs)</h2>

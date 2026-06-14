@@ -29,6 +29,8 @@ export type RawProvider =
   | 'devto'
   | 'guardian'
   | 'newsapi'
+  | 'gnews'
+  | 'currents'
   | 'rss'
   | 'fallback';
 
@@ -167,8 +169,12 @@ export type RawNewsItem = {
   id: string;
   title: string;
   url: string;
+  canonicalUrl?: string;
   summary?: string;
+  description?: string;
   author?: string;
+  language?: string;
+  country?: string;
   publishedAt: string;
   sourceName: string;
   sourceDomain?: string;
@@ -181,6 +187,7 @@ export type RawNewsItem = {
   rawProvider: RawProvider;
   tags?: string[];
   engagement?: number;
+  raw?: unknown;
 };
 
 export type FetchResult = {
