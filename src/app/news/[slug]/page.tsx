@@ -13,6 +13,37 @@ import { getEntityDefinition } from "@/lib/intelligence/entityGraph";
 
 import { siteMetadata } from '@/lib/seo/siteMetadata';
 
+function formatSummary(text: string | null | undefined) {
+  if (!text) return null;
+  
+  const regex = /(Why it matters:|Behind the scenes:|For the record:|Between the lines:|The big picture:|The bottom line:|Yes, but:|Zoom in:|Zoom out:|Catch up quick:|What they're saying:|By the numbers:)/g;
+  const parts = text.split(regex);
+  
+  if (parts.length === 1) {
+    return text.split(/\n+/).filter(p => p.trim().length > 0).map((p, i) => (
+      <p key={i} className="text-foreground-secondary leading-relaxed mb-4 last:mb-0">{p.trim()}</p>
+    ));
+  }
+  
+  const paragraphs: React.ReactNode[] = [];
+  
+  if (parts[0] && parts[0].trim().length > 0) {
+    paragraphs.push(<p key="intro" className="text-foreground-secondary leading-relaxed mb-4 last:mb-0">{parts[0].trim()}</p>);
+  }
+  
+  for (let i = 1; i < parts.length; i += 2) {
+    const header = parts[i];
+    const content = parts[i + 1] || "";
+    paragraphs.push(
+      <p key={i} className="text-foreground-secondary leading-relaxed mb-4 last:mb-0">
+        <strong className="text-foreground">{header}</strong> {content.trim()}
+      </p>
+    );
+  }
+  
+  return <div className="space-y-4">{paragraphs}</div>;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
   const article = await getArticleBySlug(resolvedParams.slug);
@@ -154,9 +185,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-foreground-secondary leading-relaxed">
-                    {article.summary || "This story was detected and logged. Read the original source for full details."}
-                  </p>
+                  formatSummary(article.summary) || (
+                    <p className="text-foreground-secondary leading-relaxed">
+                      This story was detected and logged. Read the original source for full details.
+                    </p>
+                  )
                 )}
               </div>
             </section>
