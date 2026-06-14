@@ -19,9 +19,9 @@ export default function AdminLoginPage() {
           <ShieldCheck className="h-6 w-6" />
         </div>
         <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-signal-cyan">AIFreshWire Admin</p>
-        <h1 className="mt-3 text-3xl font-bold text-foreground">Sign in with Supabase Auth</h1>
+        <h1 className="mt-3 text-3xl font-bold text-foreground">Command Center Login</h1>
         <p className="mt-3 text-sm leading-6 text-foreground-secondary">
-          This area is restricted to the verified AIFreshWire admin account. Subscriber data and source diagnostics stay server-protected.
+          Access restricted to authorized administrators. All session data and intelligence feeds are securely encrypted.
         </p>
         <AdminLoginForm />
       </section>

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Input"
 
 export function AdminLoginForm() {
   const router = useRouter()
-  const [email, setEmail] = React.useState(ADMIN_EMAIL)
+  const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [error, setError] = React.useState("")
   const [loading, setLoading] = React.useState(false)
