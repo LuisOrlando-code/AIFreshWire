@@ -23,7 +23,6 @@ export async function POST(request: NextRequest) {
 
     const result = await callOpenRouter({
       model,
-      fallbackModels: ["nvidia/nemotron-3-ultra-550b-a55b:free"],
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }

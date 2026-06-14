@@ -51,7 +51,11 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
   }
   const referer = cleanHeaderEnvValue(process.env.AIFRESHWIRE_BASE_URL, "https://www.aifreshwire.com");
 
-  const fallback = options.fallbackModels || ["nvidia/nemotron-3-ultra-550b-a55b:free"];
+  const fallback = options.fallbackModels || [
+    "meta-llama/llama-3-8b-instruct:free",
+    "mistralai/mistral-7b-instruct:free",
+    "nousresearch/hermes-2-pro-llama-3-8b:free"
+  ];
   const modelsToTry = [options.model, ...fallback];
   let lastError: Error | null = null;
 
