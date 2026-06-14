@@ -33,6 +33,7 @@ export function Footer() {
             <span className="font-semibold text-foreground">Platform</span>
             <Link href="/briefing" className="text-foreground-secondary hover:text-signal-cyan">Today&apos;s Brief</Link>
             <Link href="/latest" className="text-foreground-secondary hover:text-signal-cyan">Latest AI News</Link>
+            <Link href="/analysis" className="text-foreground-secondary hover:text-signal-cyan">Analysis</Link>
             <Link href="/search" className="text-foreground-secondary hover:text-signal-cyan">Search</Link>
             <Link href="/newsletter" className="text-foreground-secondary hover:text-signal-cyan">Newsletter</Link>
           </div>

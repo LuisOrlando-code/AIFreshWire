@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 
 const NAV_LINKS = [
   { href: "/latest", label: "Latest" },
+  { href: "/analysis", label: "Analysis" },
   { href: "/models", label: "Models" },
   { href: "/companies", label: "Companies" },
   { href: "/research", label: "Research" },
