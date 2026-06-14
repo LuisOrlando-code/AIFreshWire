@@ -58,8 +58,21 @@ export function Footer() {
           </div>
         </div>
       </div>
-      <div className="container mx-auto mt-12 border-t border-border-subtle px-4 pt-8 text-center text-xs text-foreground-muted md:px-8 md:text-left">
-        &copy; {new Date().getFullYear()} AIFreshWire. All rights reserved.
+      <div className="container mx-auto mt-12 border-t border-border-subtle px-4 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground-muted">
+        <div>&copy; {new Date().getFullYear()} AIFreshWire. All rights reserved.</div>
+        <div className="flex items-center gap-4">
+          <a href="https://x.com/AIFreshWire" target="_blank" rel="noopener noreferrer" className="hover:text-signal-cyan transition-colors" aria-label="X (formerly Twitter)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+              <path d="M4 4l11.733 16h4.267l-11.733 -16z"></path>
+              <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"></path>
+            </svg>
+          </a>
+          <a href="https://www.facebook.com/AIFreshWire/" target="_blank" rel="noopener noreferrer" className="hover:text-signal-cyan transition-colors" aria-label="Facebook">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+              <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+            </svg>
+          </a>
+        </div>
       </div>
     </footer>
   )
