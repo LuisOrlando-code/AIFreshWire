@@ -458,7 +458,7 @@ function LeadStory({ article }: { article: AiNewsArticle }) {
             <VerificationBadge status={article.verificationStatus} />
           </div>
           <h2 className="max-w-3xl text-3xl font-bold leading-tight text-foreground sm:text-4xl">
-            <Link href={`/article/${article.slug}`} className="transition-colors hover:text-signal-cyan">
+            <Link href={`/news/${article.slug}`} className="transition-colors hover:text-signal-cyan">
               {article.title}
             </Link>
           </h2>
@@ -484,7 +484,7 @@ function LeadStory({ article }: { article: AiNewsArticle }) {
           </div>
           <div className="grid gap-2">
             <Link
-              href={`/article/${article.slug}`}
+              href={`/news/${article.slug}`}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-signal-cyan px-4 py-2 text-sm font-bold text-background transition-colors hover:bg-signal-cyan-soft"
             >
               Read Brief
@@ -507,7 +507,7 @@ function SecondaryStory({ article }: { article: AiNewsArticle }) {
         <span className="text-xs text-foreground-muted">{formatFeedTime(article.publishedAt)}</span>
       </div>
       <h3 className="text-lg font-bold leading-snug text-foreground">
-        <Link href={`/article/${article.slug}`} className="transition-colors group-hover:text-signal-cyan">
+        <Link href={`/news/${article.slug}`} className="transition-colors group-hover:text-signal-cyan">
           {article.title}
         </Link>
       </h3>
@@ -538,7 +538,7 @@ function TimelineStory({ article }: { article: AiNewsArticle }) {
           <VerificationBadge status={article.verificationStatus} className="scale-90 origin-left" />
         </div>
         <h3 className="mt-2 text-lg font-bold leading-snug text-foreground">
-          <Link href={`/article/${article.slug}`} className="transition-colors hover:text-signal-cyan">
+          <Link href={`/news/${article.slug}`} className="transition-colors hover:text-signal-cyan">
             {article.title}
           </Link>
         </h3>
@@ -560,7 +560,7 @@ function TimelineStory({ article }: { article: AiNewsArticle }) {
           {article.confidenceScore < 75 && <ScoreBadge type="confidence" score={article.confidenceScore} />}
         </div>
         <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] md:justify-end">
-          <Link href={`/article/${article.slug}`} className="text-signal-cyan hover:underline">
+          <Link href={`/news/${article.slug}`} className="text-signal-cyan hover:underline">
             Brief
           </Link>
           <OriginalLink article={article} />

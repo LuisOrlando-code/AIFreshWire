@@ -79,7 +79,7 @@ const RELEASE_NOTE_SIGNALS = [
 
 const MEANINGFUL_DESCRIPTION_MIN_WORDS = 10;
 
-function extractRepoOwner(title: string, summary: string): string | undefined {
+function extractRepoOwner(title: string): string | undefined {
   // GitHub titles often look like: "owner/repo-name released..."
   const match = title.match(/^([a-zA-Z0-9_.-]+)\/[a-zA-Z0-9_.-]+/);
   return match?.[1]?.toLowerCase();
@@ -101,7 +101,7 @@ export function scoreRepoQuality(input: RepoQualityInput): RepoQualityResult {
   const { repoStars = 0, repoForks = 0, title, summary = '', aiRelevanceScore, sourceConfidence } = input;
   const text = `${title} ${summary}`.toLowerCase();
 
-  const repoOwner = input.repoOwner || extractRepoOwner(title, summary);
+  const repoOwner = input.repoOwner || extractRepoOwner(title);
   const repoOwnerType = classifyOwnerType(repoOwner);
 
   const isSpamLikely = SPAM_SIGNALS.some((s) => text.includes(s));

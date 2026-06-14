@@ -131,7 +131,7 @@ export function SearchResultCard({ article, query }: SearchResultCardProps) {
       {/* Footer links */}
       <div className="flex items-center gap-4 text-sm font-medium pt-1 border-t border-border-subtle/50 mt-1">
         <Link
-          href={`/article/${article.slug}`}
+          href={`/news/${article.slug}`}
           className="inline-flex items-center gap-1.5 text-signal-cyan hover:underline"
         >
           Read Brief <ArrowRight className="h-3.5 w-3.5" />

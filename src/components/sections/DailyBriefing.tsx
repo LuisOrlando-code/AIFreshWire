@@ -90,7 +90,7 @@ function BriefItemCard({ item, featured = false }: { item: DailyBriefItem; featu
       </div>
 
       <h3 className={featured ? "font-display text-2xl font-bold leading-tight text-foreground sm:text-3xl" : "text-base font-bold leading-snug text-foreground"}>
-        <Link href={`/article/${item.article.slug}`} className="hover:text-signal-cyan">
+        <Link href={`/news/${item.article.slug}`} className="hover:text-signal-cyan">
           {item.title}
         </Link>
       </h3>

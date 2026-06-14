@@ -9,7 +9,7 @@ const blogDraftSchema = z.object({
   h1: z.string().min(1),
   dek: z.string(),
   excerpt: z.string().min(1),
-  body_markdown: z.string().min(1),
+  public_body_markdown: z.string().min(1),
   source_evidence: z.array(z.object({
     source_title: z.string(),
     source_url: z.string().url().or(z.string().min(1)),
@@ -19,12 +19,40 @@ const blogDraftSchema = z.object({
   verification_status: z.string().min(1),
   confidence_score: z.number(),
   entity_tags: z.array(z.string()),
-  internal_link_suggestions: z.array(z.string()),
+  internal_link_suggestions: z.array(z.object({
+    title: z.string().optional(),
+    url: z.string().optional(),
+    context: z.string().optional()
+  })).or(z.array(z.string())),
   schema_type: z.string(),
   human_editor_checklist: z.array(z.string()),
   risks_or_unknowns: z.array(z.string()),
   should_publish: z.boolean(),
-  publish_reasoning: z.string()
+  publish_reasoning: z.string(),
+  // New QA and Admin fields
+  admin_editor_notes: z.string().optional(),
+  unsupported_entities: z.array(z.string()).optional(),
+  unsupported_entity_notes: z.string().optional(),
+  needs_corroboration: z.boolean().optional(),
+  minimum_publish_sources_met: z.boolean().optional(),
+  public_language_warnings: z.array(z.string()).optional(),
+  revision_recommendations: z.array(z.string()).optional(),
+  draft_qa_scores: z.object({
+    source_support: z.number(),
+    original_analysis: z.number(),
+    reader_clarity: z.number(),
+    seo_structure: z.number(),
+    trust_verification_clarity: z.number(),
+    duplication_repetition_risk: z.number()
+  }).optional(),
+  // New Admin Metadata fields for Source & Sensitivity Checks
+  source_completeness: z.enum(['headline_only', 'excerpt_only', 'full_article', 'multi_source']),
+  sensitive_story: z.boolean(),
+  needs_second_source: z.boolean(),
+  timeline: z.array(z.string()).optional(),
+  source_limitations: z.array(z.string()).optional(),
+  public_confidence_label: z.string(),
+  admin_publish_blockers: z.array(z.string()).optional()
 });
 
 export type BlogDraft = z.infer<typeof blogDraftSchema>;
@@ -57,15 +85,19 @@ export async function generateBlogDraft(params: {
       ],
       temperature: 0.35,
       top_p: 0.9,
-      max_tokens: 3500,
-      response_format: { type: "json_object" }
+      max_tokens: 16000,
     });
 
-    const parsed = JSON.parse(rawOutput);
+    const cleanedOutput = (rawOutput || "")
+      .replace(/^```json\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
+
+    const parsed = JSON.parse(cleanedOutput);
     const validated = blogDraftSchema.parse(parsed);
 
     // Additional custom validations requested by user
-    if (!validated.body_markdown || validated.body_markdown.trim() === '') {
+    if (!validated.public_body_markdown || validated.public_body_markdown.trim() === '') {
       throw new Error("Body is empty.");
     }
     if (validated.source_evidence.length === 0) {
@@ -84,16 +116,20 @@ export async function generateBlogDraft(params: {
         messages: [
           { role: 'system', content: blogSystemPrompt },
           { role: 'user', content: userPrompt },
-          { role: 'assistant', content: rawOutput },
-          { role: 'user', content: "Your previous output was invalid JSON or failed schema validation. Please fix the formatting and return ONLY valid JSON matching the schema." }
+          { role: 'assistant', content: rawOutput || "" },
+          { role: 'user', content: "Your previous output was invalid JSON or failed schema validation. Please fix the formatting and return ONLY valid JSON matching the schema without any markdown wrapping." }
         ],
         temperature: 0.1,
         top_p: 0.9,
-        max_tokens: 3500,
-        response_format: { type: "json_object" }
+        max_tokens: 16000,
       });
 
-      const parsed = JSON.parse(repairOutput);
+      const cleanedRepair = (repairOutput || "")
+        .replace(/^```json\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      const parsed = JSON.parse(cleanedRepair);
       const validated = blogDraftSchema.parse(parsed);
       return { success: true, data: validated };
     } catch (retryError: unknown) {

@@ -177,7 +177,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                   <ScoreBadge type="confidence" score={leadArticle.confidenceScore} />
                 </div>
 
-                <Link href={`/article/${leadArticle.slug}`} className="group block mb-4">
+                <Link href={`/news/${leadArticle.slug}`} className="group block mb-4">
                   <h2 className="text-xl sm:text-2xl font-bold leading-snug text-foreground transition-colors group-hover:text-signal-cyan font-display">
                     {leadArticle.title}
                   </h2>
@@ -210,7 +210,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                   {supportingArticles.map((article) => (
                     <Link
                       key={article.id}
-                      href={`/article/${article.slug}`}
+                      href={`/news/${article.slug}`}
                       className="group relative flex flex-col p-4 sm:px-6 transition-colors hover:bg-surface/30"
                     >
                       {/* Left color accent on hover */}

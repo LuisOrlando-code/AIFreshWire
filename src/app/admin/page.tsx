@@ -6,6 +6,7 @@ import { Database, Mail, ShieldCheck, Users, Megaphone, Rocket, Building2, Wrenc
 
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton"
 import { FeatureButton } from "@/components/admin/FeatureButton"
+import { DeleteArticleButton } from "@/components/admin/DeleteArticleButton"
 import { CreateSponsorSignalForm } from "@/components/admin/CreateSponsorSignalForm"
 import { NewsletterGenerator } from "@/components/admin/NewsletterGenerator"
 import { ADMIN_NAME } from "@/lib/admin/config"
@@ -645,12 +646,13 @@ export default async function AdminDashboardPage({
                 <tbody className="divide-y divide-border-subtle">
                   {articleRows.map((s) => (
                     <tr key={s.id} className="transition-colors hover:bg-surface-elevated/40">
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 flex items-center gap-2">
                         <FeatureButton id={s.id} isFeatured={s.is_featured === true} />
+                        <DeleteArticleButton id={s.id} />
                       </td>
                       <td className="px-5 py-4">
                         <div className="max-w-xl">
-                          <Link href={`/article/${s.slug}`} className="font-medium text-foreground hover:text-signal-cyan hover:underline">
+                          <Link href={`/news/${s.slug}`} className="font-medium text-foreground hover:text-signal-cyan hover:underline">
                             {s.title}
                           </Link>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">

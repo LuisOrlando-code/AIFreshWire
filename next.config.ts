@@ -39,6 +39,11 @@ const nextConfig: NextConfig = {
         destination: 'https://www.aifreshwire.com/:path*',
         permanent: true,
       },
+      {
+        source: '/article/:slug',
+        destination: '/news/:slug',
+        permanent: true,
+      },
     ];
   },
 };

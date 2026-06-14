@@ -60,13 +60,25 @@ export async function POST(request: NextRequest) {
         meta_title: draft.seo_title,
         meta_description: draft.meta_description,
         excerpt: draft.excerpt,
-        body_markdown: draft.body_markdown,
+        body_markdown: draft.public_body_markdown,
         source_urls: draft.source_evidence.map((s) => s.source_url),
+        image_url: sources[0]?.image_url || sources[0]?.imageUrl || null,
         ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "nex-agi/nex-n2-pro:free",
         prompt_version: "v1",
         status: "draft",
         human_review_required: true,
-      })
+        admin_metadata: {
+          source_completeness: draft.source_completeness,
+          sensitive_story: draft.sensitive_story,
+          needs_second_source: draft.needs_second_source,
+          timeline: draft.timeline,
+          source_limitations: draft.source_limitations,
+          public_confidence_label: draft.public_confidence_label,
+          admin_publish_blockers: draft.admin_publish_blockers,
+          admin_editor_notes: draft.admin_editor_notes,
+          draft_qa_scores: draft.draft_qa_scores
+        }
+      } as unknown as never)
       .select("*")
       .single();
 

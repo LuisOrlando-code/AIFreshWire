@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import Link from "next/link"
 import { DashboardCard } from "@/components/cards/DashboardCard"
 import { StoryCluster } from "@/lib/types/ai-news"
@@ -44,7 +44,7 @@ export function TodaysAiBrief({ clusters }: { clusters: StoryCluster[] }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 flex flex-col">
-          <Link href={`/article/${leadArticle.slug}`} className="flex-grow group">
+          <Link href={`/news/${leadArticle.slug}`} className="flex-grow group">
             <DashboardCard className="h-full bg-gradient-to-br from-surface-elevated to-background border-signal-cyan/30 group-hover:border-signal-cyan transition-all">
               <div className="flex flex-col h-full gap-5 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
@@ -116,7 +116,7 @@ export function TodaysAiBrief({ clusters }: { clusters: StoryCluster[] }) {
 
         <div className="lg:col-span-4 flex flex-col gap-4">
           {supportingStories.map((cluster) => cluster.primaryArticle && (
-            <Link href={`/article/${cluster.primaryArticle.slug}`} key={cluster.id} className="block flex-grow group">
+            <Link href={`/news/${cluster.primaryArticle.slug}`} key={cluster.id} className="block flex-grow group">
               <DashboardCard className="h-full bg-surface/50 hover:bg-surface border-border-subtle hover:border-signal-cyan/50 transition-all p-4">
                 <div className="flex flex-col h-full gap-3">
                   <div className="flex items-start justify-between gap-2">

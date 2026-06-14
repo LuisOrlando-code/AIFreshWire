@@ -1,0 +1,2 @@
+ALTER TABLE ai_articles ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE blog_drafts ADD COLUMN IF NOT EXISTS image_url TEXT;

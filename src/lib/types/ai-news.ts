@@ -84,6 +84,7 @@ export type AiNewsArticle = {
   sourceType: SourceType;
   sourceUrl?: string;
   category: AiNewsCategory;
+  imageUrl?: string;
   
   // Entity Roles
   company?: string;
@@ -173,6 +174,7 @@ export type RawNewsItem = {
   sourceDomain?: string;
   sourceType: SourceType;
   sourceUrl?: string;
+  imageUrl?: string;
   isOfficialSource?: boolean;
   isPrimarySource?: boolean;
   category?: AiNewsCategory;
