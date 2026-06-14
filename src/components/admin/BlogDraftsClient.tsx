@@ -382,7 +382,7 @@ function GenerateModal({
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-import { deleteBlogDraft } from "@/app/admin/actions";
+import { deleteBlogDraft, publishBlogDraft } from "@/app/admin/actions";
 
 export function BlogDraftsClient({
   initialDrafts,
@@ -394,6 +394,7 @@ export function BlogDraftsClient({
   const [drafts, setDrafts] = useState(initialDrafts);
   const [showModal, setShowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isPublishing, setIsPublishing] = useState<string | null>(null);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this draft?")) return;
@@ -404,6 +405,24 @@ export function BlogDraftsClient({
       setDrafts((prev) => prev.filter((d) => d.id !== id));
     } else {
       alert(result.error || "Failed to delete draft");
+    }
+  };
+
+  const handlePublish = async (id: string) => {
+    if (!confirm("Publish this draft to the public Analysis section now?")) return;
+    setIsPublishing(id);
+    const result = await publishBlogDraft(id);
+    setIsPublishing(null);
+    if (result.success) {
+      setDrafts((prev) =>
+        prev.map((draft) =>
+          draft.id === id
+            ? { ...draft, status: "published", human_review_required: false }
+            : draft
+        )
+      );
+    } else {
+      alert(result.error || "Failed to publish draft");
     }
   };
 
@@ -513,6 +532,7 @@ export function BlogDraftsClient({
                 {draft.status !== "published" && (
                   <button
                     type="button"
+                    onClick={() => handlePublish(draft.id)}
                     disabled={!!draft.human_review_required}
                     className="rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
                     title={
@@ -521,7 +541,11 @@ export function BlogDraftsClient({
                         : "Publish now"
                     }
                   >
-                    Publish
+                    {isPublishing === draft.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      "Publish"
+                    )}
                   </button>
                 )}
                 <button
