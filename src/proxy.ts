@@ -22,11 +22,11 @@ export function proxy(request: NextRequest) {
 
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com ${isProd ? '' : "'unsafe-eval'"};
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com https://va.vercel-scripts.com ${isProd ? '' : "'unsafe-eval'"};
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     img-src 'self' blob: data: https:;
     font-src 'self' data: https://fonts.gstatic.com;
-    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain};
+    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com;
     frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com;
     object-src 'none';
     base-uri 'self';
