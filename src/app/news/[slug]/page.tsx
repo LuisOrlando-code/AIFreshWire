@@ -10,6 +10,8 @@ import { ExternalLink, CheckCircle, Clock } from 'lucide-react';
 import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
 import { buildArticleIntelligence } from '@/lib/intelligence/dailyBriefing';
 
+import { siteMetadata } from '@/lib/seo/siteMetadata';
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
   const article = await getArticleBySlug(resolvedParams.slug);
@@ -22,6 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const description = article.dek || article.summary || 'Source-backed AI news brief from AIFreshWire.';
+  
+  // Use the article's scraped image, or fallback to the site's default OG image
+  const imageUrl = article.imageUrl || `${siteMetadata.url}${siteMetadata.ogImage}`;
 
   return {
     title: `${article.title} | AIFreshWire`,
@@ -30,12 +35,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: `${article.title} | AIFreshWire`,
       description,
       type: 'article',
-      url: `/news/${article.slug}`,
+      url: `${siteMetadata.url}/news/${article.slug}`,
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: article.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${article.title} | AIFreshWire`,
       description,
+      images: [imageUrl],
     },
   };
 }
