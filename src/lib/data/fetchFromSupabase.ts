@@ -225,8 +225,7 @@ export async function getLiveMetrics() {
   const isGlobalIngestEnabled = 
     process.env.NEWSAPI_ENABLED === 'true' || 
     process.env.GNEWS_ENABLED === 'true' || 
-    process.env.CURRENTS_ENABLED === 'true' ||
-    process.env.GDELT_ENABLED === 'true';
+    process.env.CURRENTS_ENABLED === 'true';
 
   const sourcesScanned = isGlobalIngestEnabled ? 85000 : dbSourcesScanned;
 

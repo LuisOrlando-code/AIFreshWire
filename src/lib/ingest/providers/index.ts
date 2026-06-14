@@ -3,7 +3,6 @@ import { fetchAnthropicNews } from '@/lib/api/anthropic';
 import { fetchArxivNews } from '@/lib/api/arxiv';
 import { fetchHuggingFacePapers } from '@/lib/api/huggingface';
 import { fetchDevToNews } from '@/lib/api/devto';
-import { fetchGdeltNews } from '@/lib/api/gdelt';
 import { fetchGithubNews } from '@/lib/api/github';
 import { fetchGuardianNews } from '@/lib/api/guardian';
 import { fetchHackerNews } from '@/lib/api/hackernews';
@@ -19,6 +18,7 @@ export type IngestProvider = {
   requiresApiKey: boolean;
   hasApiKey: boolean;
   productionAllowed: boolean;
+  productionBlockReason?: string;
   fetch: () => Promise<FetchResult>;
 };
 
@@ -103,23 +103,16 @@ export const PROVIDERS: IngestProvider[] = [
     productionAllowed: true,
     fetch: fetchAnthropicNews,
   },
-  {
-    id: 'gdelt',
-    label: 'GDELT',
-    enabled: true,
-    requiresApiKey: false,
-    hasApiKey: true,
-    productionAllowed: true,
-    fetch: fetchGdeltNews,
-  },
-  // New Commercial APIs with Strict Gating
+  // Commercial APIs with strict licensing gates. They can be tested in
+  // development, but production only uses providers cleared for publishing.
   {
     id: 'newsapi',
     label: 'NewsAPI (Developer)',
     enabled: checkEnv('NEWSAPI_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('NEWS_API_KEY'),
-    productionAllowed: false, // Developer plan limits to non-commercial
+    productionAllowed: false,
+    productionBlockReason: 'Developer plan is not cleared for production publishing.',
     fetch: fetchNewsApiNews,
   },
   {
@@ -128,7 +121,8 @@ export const PROVIDERS: IngestProvider[] = [
     enabled: checkEnv('GNEWS_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('GNEWS_API_KEY'),
-    productionAllowed: false, // Free tier non-commercial only
+    productionAllowed: false,
+    productionBlockReason: 'Free tier is kept out of production until licensing is upgraded.',
     fetch: fetchGNews,
   },
   {
@@ -137,7 +131,8 @@ export const PROVIDERS: IngestProvider[] = [
     enabled: checkEnv('CURRENTS_ENABLED'),
     requiresApiKey: true,
     hasApiKey: hasKey('CURRENTS_API_KEY'),
-    productionAllowed: false, // Usage tracking needed
+    productionAllowed: false,
+    productionBlockReason: 'Production use is blocked until paid-tier terms and usage limits are confirmed.',
     fetch: fetchCurrentsNews,
   }
 ];

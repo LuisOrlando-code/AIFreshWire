@@ -15,6 +15,7 @@ import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classify
 import { fetchOgImage } from '../utils/fetchOgImage';
 import { callOpenRouter } from '../ai/openrouter';
 import { publishIntelligenceToTwitter } from '../social/twitter';
+import { calculateConfidenceScore, calculateSignalScore } from '../signal/scoreArticle';
 
 // Connectors
 import { getActiveProviders } from '../ingest/providers';
@@ -287,7 +288,9 @@ export async function runIngestionPipeline() {
         article.isAiFirst = relevance.isAiFirst;
         article.homepageVisibilityReason = getHomepageVisibilityReason(article);
         article.signalTags = Array.from(new Set([...article.signalTags, ...relevance.matchedSignals].map(normalizeEntityName)));
-        article.confidenceScore = Math.max(0, Math.min(100, article.confidenceScore + (relevance.score >= 70 ? 2 : -8)));
+        article.signalScore = calculateSignalScore(article);
+        article.impactScore = article.signalScore;
+        article.confidenceScore = calculateConfidenceScore(article);
         
         const copy = enrichIntelligenceCopy(article);
         let dynamicWhyItMatters = copy.whyItMatters;

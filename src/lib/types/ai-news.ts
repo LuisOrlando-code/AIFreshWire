@@ -26,7 +26,6 @@ export type RawProvider =
   | 'anthropic'
   | 'hackernews'
   | 'github'
-  | 'gdelt'
   | 'devto'
   | 'guardian'
   | 'newsapi'

@@ -168,7 +168,7 @@ export default async function AdminSourceHealth() {
                   status = 'Missing Key';
                   statusColor = 'text-amber-400 bg-amber-500/10';
                 } else if (!provider.productionAllowed && process.env.NODE_ENV !== 'development') {
-                  status = 'Production Blocked';
+                  status = 'Licensing Blocked';
                   statusColor = 'text-rose-400 bg-rose-500/10';
                 } else if (errorCount > 0) {
                   status = 'Failing';
@@ -197,7 +197,9 @@ export default async function AdminSourceHealth() {
                     <td className="px-6 py-4 font-mono">{inserted}</td>
                     <td className="px-6 py-4 font-mono">{rejected}</td>
                     <td className="px-6 py-4 font-mono">{errorCount}</td>
-                    <td className="px-6 py-4 text-xs text-rose-400 truncate max-w-xs" title={lastRun?.error_message || ''}>{lastRun?.error_message || '-'}</td>
+                    <td className="px-6 py-4 text-xs text-rose-400 truncate max-w-xs" title={provider.productionBlockReason || lastRun?.error_message || ''}>
+                      {provider.productionBlockReason || lastRun?.error_message || '-'}
+                    </td>
                   </tr>
                 );
               })}

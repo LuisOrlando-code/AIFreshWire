@@ -21,6 +21,7 @@ import { VerificationBadge } from "@/components/cards/VerificationBadge"
 import { buildArticleIntelligence } from "@/lib/intelligence/dailyBriefing"
 import { articleMatchesCategoryIntent } from "@/lib/signal/categoryIntent"
 import { canLeadPublicFeed, clusterArticles, hasTitleQualityRisk } from "@/lib/signal/feedQuality"
+import { calculateBreakingNewsScore } from "@/lib/signal/scoreArticle"
 import { canRenderOnHomepage } from "@/lib/signal/sourceEvidence"
 import { formatFeedTimestamp } from "@/lib/time/display"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
@@ -158,8 +159,8 @@ function sortForLeadPlacement(articles: AiNewsArticle[]) {
       const ageHours = (Date.now() - new Date(article.publishedAt).getTime()) / (1000 * 60 * 60)
       return Math.max(0, 36 - Math.min(36, ageHours))
     }
-    const scoreA = a.confidenceScore * 1.2 + a.signalScore + statusBoost(a) + recencyBoost(a)
-    const scoreB = b.confidenceScore * 1.2 + b.signalScore + statusBoost(b) + recencyBoost(b)
+    const scoreA = a.confidenceScore * 0.8 + a.signalScore * 1.1 + calculateBreakingNewsScore(a) * 0.9 + statusBoost(a) + recencyBoost(a)
+    const scoreB = b.confidenceScore * 0.8 + b.signalScore * 1.1 + calculateBreakingNewsScore(b) * 0.9 + statusBoost(b) + recencyBoost(b)
     return scoreB - scoreA
   })
 }

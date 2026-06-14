@@ -590,7 +590,7 @@ export default async function AdminDashboardPage({
 
                   <SelectFilter name="category" label="Category" value={articleCategory} options={["models", "companies", "research", "tools", "policy", "funding", "safety", "latest"]} />
                   <SelectFilter name="sourceType" label="Source" value={articleSourceType} options={["official", "newsroom", "research", "developer", "community", "regulatory"]} />
-                  <SelectFilter name="provider" label="Provider" value={articleProvider} options={["anthropic", "rss", "guardian", "github", "arxiv", "gdelt", "devto", "hackernews"]} />
+                  <SelectFilter name="provider" label="Provider" value={articleProvider} options={["anthropic", "rss", "guardian", "github", "arxiv", "devto", "hackernews"]} />
                   <SelectFilter name="status" label="Claim" value={articleStatus} options={["verified", "corroborated", "developing", "single-source", "community-signal", "low-confidence"]} />
                   <SelectFilter name="sort" label="Sort by" value={articleSort} options={["newest", "signal", "confidence", "featured"]} />
                 </div>
