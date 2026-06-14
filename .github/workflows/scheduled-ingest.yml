@@ -1,0 +1,42 @@
+name: Scheduled Ingest
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: scheduled-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger production ingestion
+        env:
+          INGEST_URL: https://www.aifreshwire.com/api/cron/ingest
+          INGEST_SECRET: ${{ secrets.AIFRESHWIRE_INGEST_SECRET }}
+        run: |
+          if [ -z "$INGEST_SECRET" ]; then
+            echo "AIFRESHWIRE_INGEST_SECRET is not configured."
+            exit 1
+          fi
+
+          response="$(mktemp)"
+          status="$(
+            curl --silent --show-error \
+              --request GET \
+              --header "Authorization: Bearer ${INGEST_SECRET}" \
+              --output "$response" \
+              --write-out "%{http_code}" \
+              "$INGEST_URL"
+          )"
+
+          cat "$response"
+
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "Ingestion failed with HTTP $status"
+            exit 1
+          fi
