@@ -13,6 +13,7 @@ import { enrichIntelligenceCopy } from '../signal/intelligenceCopy';
 import { scoreRepoQuality } from '../signal/repoQuality';
 import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classifyTopic';
 import { fetchOgImage } from '../utils/fetchOgImage';
+import { callOpenRouter } from '../ai/openrouter';
 
 // Connectors
 import { getActiveProviders } from '../ingest/providers';
@@ -288,7 +289,31 @@ export async function runIngestionPipeline() {
         article.confidenceScore = Math.max(0, Math.min(100, article.confidenceScore + (relevance.score >= 70 ? 2 : -8)));
         
         const copy = enrichIntelligenceCopy(article);
-        article.whyItMatters = copy.whyItMatters;
+        let dynamicWhyItMatters = copy.whyItMatters;
+        
+        try {
+          const prompt = `You are a senior AI intelligence analyst. Read the following AI news update and explain 'Why it matters' in 1-2 sharp, insightful sentences. Focus on the strategic, technical, or market implications. No fluff, no generic statements.
+
+Title: ${article.title}
+Summary: ${article.summary || article.dek || ''}
+Category: ${article.category || 'AI'}
+Entity: ${article.primaryEntity || article.company || ''}`;
+
+          const response = await callOpenRouter({
+             model: "google/gemma-4-26b-a4b-it:free",
+             messages: [
+               { role: "system", content: "You write sharp, concise AI intelligence briefings." },
+               { role: "user", content: prompt }
+             ]
+          });
+          if (response && response.trim().length > 10) {
+             dynamicWhyItMatters = [response.trim()];
+          }
+        } catch (e) {
+          console.error("Failed to generate dynamic whyItMatters:", e);
+        }
+
+        article.whyItMatters = dynamicWhyItMatters;
         article.whatChanged = copy.whatChanged;
         article.whoIsAffected = copy.whoIsAffected;
         article.whatToWatchNext = copy.whatToWatchNext;
