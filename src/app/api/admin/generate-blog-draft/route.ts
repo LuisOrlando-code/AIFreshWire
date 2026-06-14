@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       await supabaseAdmin.from("blog_drafts").insert({
         title: `Failed Draft: ${primaryKeyword}`,
         slug: `failed-${Date.now()}`,
-        body_markdown: draftResult.rawOutput || "Failed to generate valid JSON.",
+        body_markdown: `## Draft Generation Failed\n\n**Error Details:**\n${draftResult.error}\n\n**Raw Output (if any):**\n\`\`\`json\n${draftResult.rawOutput || "None"}\n\`\`\``,
         ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "nex-agi/nex-n2-pro:free",
         prompt_version: "v1",
         status: "rejected",
