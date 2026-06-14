@@ -51,6 +51,14 @@ export type PipelineStageReport = {
   };
 };
 
+function getRawRelevanceText(rawItem: RawNewsItem) {
+  return [
+    rawItem.summary,
+    rawItem.description,
+    typeof rawItem.raw === 'object' && rawItem.raw !== null ? JSON.stringify(rawItem.raw).slice(0, 1200) : '',
+  ].filter(Boolean).join(' ');
+}
+
 function determineContentLaneAndSignalType(
   rawItem: RawNewsItem,
   aiScore: number,
@@ -220,8 +228,9 @@ export async function runIngestionPipeline() {
         }
 
         // Stage 2: AI Relevance
-        const quickRelevance = assessAiRelevance({ title: rawItem.title, summary: rawItem.summary });
-        if (!isFreshAiRelevantRawItem({ title: rawItem.title, summary: rawItem.summary })) {
+        const relevanceText = getRawRelevanceText(rawItem);
+        const quickRelevance = assessAiRelevance({ title: rawItem.title, summary: relevanceText });
+        if (!isFreshAiRelevantRawItem({ title: rawItem.title, summary: relevanceText })) {
           if (result.provider === 'github' && quickRelevance.score >= 20) {
             report.devSignalsSaved++;
             totalDevSignals++;
