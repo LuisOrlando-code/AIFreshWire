@@ -1,6 +1,7 @@
 import { RawProvider, FetchResult } from '@/lib/types/ai-news';
 import { fetchAnthropicNews } from '@/lib/api/anthropic';
 import { fetchArxivNews } from '@/lib/api/arxiv';
+import { fetchHuggingFacePapers } from '@/lib/api/huggingface';
 import { fetchDevToNews } from '@/lib/api/devto';
 import { fetchGdeltNews } from '@/lib/api/gdelt';
 import { fetchGithubNews } from '@/lib/api/github';
@@ -47,6 +48,15 @@ export const PROVIDERS: IngestProvider[] = [
     hasApiKey: true,
     productionAllowed: true,
     fetch: fetchArxivNews,
+  },
+  {
+    id: 'huggingface',
+    label: 'Hugging Face Papers',
+    enabled: true,
+    requiresApiKey: false,
+    hasApiKey: true,
+    productionAllowed: true,
+    fetch: fetchHuggingFacePapers,
   },
   {
     id: 'github',

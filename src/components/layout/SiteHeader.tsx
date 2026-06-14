@@ -31,7 +31,7 @@ export function SiteHeader() {
             <Link href="/" className="text-xl font-bold tracking-tight shrink-0">
               <span className="text-foreground">AI</span>
               <span className="text-signal-cyan drop-shadow-[0_0_10px_rgba(0,229,255,0.45)]">Fresh</span>
-              <span className="text-signal-green">Wire</span>
+              <span className="text-signal-cyan">Wire</span>
             </Link>
             
             <nav className="hidden xl:flex items-center gap-6 text-sm font-medium text-foreground-secondary">

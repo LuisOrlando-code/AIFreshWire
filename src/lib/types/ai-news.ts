@@ -22,6 +22,7 @@ export type SourceType =
 
 export type RawProvider =
   | 'arxiv'
+  | 'huggingface'
   | 'anthropic'
   | 'hackernews'
   | 'github'

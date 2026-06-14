@@ -11,7 +11,7 @@ export function Footer() {
           <Link href="/" className="text-xl font-bold tracking-tight">
             <span className="text-foreground">AI</span>
             <span className="text-signal-cyan drop-shadow-[0_0_10px_rgba(0,229,255,0.45)]">Fresh</span>
-            <span className="text-signal-green">Wire</span>
+            <span className="text-signal-cyan">Wire</span>
           </Link>
           <p className="text-sm text-foreground-secondary">
             Latest AI news, verified fast. AIFreshWire tracks what changed in AI today with source evidence, Signal Scores, and Confidence Scores.

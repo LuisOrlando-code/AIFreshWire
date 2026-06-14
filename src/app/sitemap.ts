@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { siteMetadata } from '@/lib/seo/siteMetadata';
 import { supabaseAdmin } from '@/lib/supabase/client';
+import { ENTITY_DEFINITIONS } from '@/lib/intelligence/entityGraph';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static Routes
@@ -51,5 +52,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9, // Higher priority for editorial content
   }));
 
-  return [...routes, ...newsRoutes, ...analysisRoutes];
+  // Dynamic Entity Routes
+  const entityRoutes = ENTITY_DEFINITIONS.map(entity => {
+    let basePath = 'companies';
+    if (entity.kind === 'model') basePath = 'models';
+    if (entity.kind === 'topic') basePath = 'topics';
+
+    return {
+      url: `${siteMetadata.url}/${basePath}/${entity.slug}`,
+      lastModified: new Date().toISOString(),
+      changeFrequency: 'daily' as const,
+      priority: 0.8,
+    };
+  });
+
+  return [...routes, ...entityRoutes, ...newsRoutes, ...analysisRoutes];
 }

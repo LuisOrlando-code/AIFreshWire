@@ -14,6 +14,7 @@ import { scoreRepoQuality } from '../signal/repoQuality';
 import { isGenuineModelSignal, isGenuineToolSignal } from '../normalize/classifyTopic';
 import { fetchOgImage } from '../utils/fetchOgImage';
 import { callOpenRouter } from '../ai/openrouter';
+import { publishIntelligenceToTwitter } from '../social/twitter';
 
 // Connectors
 import { getActiveProviders } from '../ingest/providers';
@@ -410,6 +411,11 @@ Entity: ${article.primaryEntity || article.company || ''}`;
         report.inserted++;
         totalInserted++;
         allArticles.push(article);
+
+        // Auto-Publish to Twitter if highly relevant
+        if (article.aiRelevanceScore >= 80) {
+          publishIntelligenceToTwitter(article).catch(e => console.error('[Twitter] async publish error:', e));
+        }
 
       } catch (err: any) {
         console.error('Error processing item:', err);
