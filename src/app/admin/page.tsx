@@ -261,12 +261,11 @@ export default async function AdminDashboardPage({
       {/* Header */}
       <div className="mb-8 flex flex-col gap-4 border-b border-border-subtle pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-signal-cyan">Owner Admin</p>
-          <h1 className="mt-3 text-4xl font-bold text-foreground">Lead Dashboard</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-signal-cyan">AIFreshWire Admin</p>
+          <h1 className="mt-3 text-4xl font-bold text-foreground">Command Center</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-foreground-secondary">
-            Signed in as {ADMIN_NAME} through Supabase Auth. All lead capture is tracked in real-time.
+            Secure session active. Intelligence feeds, lead capture, and editorial pipelines are running.
           </p>
-          <p className="mt-2 text-xs text-foreground-muted">Session email: {user.email}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link
