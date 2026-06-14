@@ -1,12 +1,12 @@
 import { loadEnvConfig } from '@next/env';
-import path from 'path';
 
 loadEnvConfig(process.cwd());
 
 import { callOpenRouter } from '../lib/ai/openrouter';
 
 async function testGemma() {
-  console.log("Testing google/gemma-4-26b-a4b-it:free...");
+  const model = process.env.OPENROUTER_BLOG_MODEL || "google/gemini-2.5-flash";
+  console.log(`Testing ${model}...`);
   
   const article = {
     title: "OpenAI Launches Next-Gen Reasoning Model 'Strawberry'",
@@ -24,7 +24,7 @@ Entity: ${article.primaryEntity}`;
 
   try {
     const response = await callOpenRouter({
-       model: "openrouter/free",
+       model,
        messages: [
          { role: "system", content: "You write sharp, concise AI intelligence briefings." },
          { role: "user", content: prompt }

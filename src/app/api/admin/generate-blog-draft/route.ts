@@ -4,6 +4,25 @@ import { requireAdminUser } from "@/lib/admin/auth";
 import { checkRateLimit } from "@/lib/api/rateLimit";
 import { generateBlogDraft } from "@/lib/ai/generateBlogDraft";
 import { supabaseAdmin } from "@/lib/supabase/client";
+import { fetchOgImage } from "@/lib/utils/fetchOgImage";
+
+type DraftSourcePayload = {
+  image_url?: string | null;
+  imageUrl?: string | null;
+  url?: string | null;
+  source_url?: string | null;
+};
+
+async function resolveDraftImage(sources: DraftSourcePayload[]) {
+  const existingImage = sources.find((source) => source.image_url || source.imageUrl);
+  if (existingImage?.image_url || existingImage?.imageUrl) {
+    return existingImage.image_url || existingImage.imageUrl || null;
+  }
+
+  const firstSourceUrl = sources.find((source) => source.url || source.source_url);
+  const url = firstSourceUrl?.url || firstSourceUrl?.source_url;
+  return url ? await fetchOgImage(url) : null;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,7 +59,7 @@ export async function POST(request: NextRequest) {
         title: `Failed Draft: ${primaryKeyword}`,
         slug: `failed-${Date.now()}`,
         body_markdown: `## Draft Generation Failed\n\n**Error Details:**\n${draftResult.error}\n\n**Raw Output (if any):**\n\`\`\`json\n${draftResult.rawOutput || "None"}\n\`\`\``,
-        ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free",
+        ai_model_name: "tiered-openrouter",
         prompt_version: "v1",
         status: "rejected",
         human_review_required: true,
@@ -50,6 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     const draft = draftResult.data;
+    const imageUrl = await resolveDraftImage(sources as DraftSourcePayload[]);
 
     // 5. Save to Database
     const { data: insertedDraft, error: dbError } = await supabaseAdmin
@@ -62,8 +82,8 @@ export async function POST(request: NextRequest) {
         excerpt: draft.excerpt,
         body_markdown: draft.public_body_markdown,
         source_urls: draft.source_evidence.map((s) => s.source_url),
-        image_url: sources[0]?.image_url || sources[0]?.imageUrl || null,
-        ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free",
+        image_url: imageUrl,
+        ai_model_name: "tiered-openrouter",
         prompt_version: "v1",
         status: "draft",
         human_review_required: true,

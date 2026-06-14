@@ -3,6 +3,11 @@ import type { NextRequest } from "next/server";
 import { requireAdminUser } from "@/lib/admin/auth";
 import { callOpenRouter } from "@/lib/ai/openrouter";
 
+type KeywordArticleInput = {
+  title?: string;
+  dek?: string;
+};
+
 export async function POST(request: NextRequest) {
   try {
     await requireAdminUser();
@@ -14,12 +19,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing articles" }, { status: 400 });
     }
 
-    const contextText = articles.map((a: any) => `Title: ${a.title}\nSummary: ${a.dek}`).join("\n\n");
+    const contextText = (articles as KeywordArticleInput[])
+      .map((article) => `Title: ${article.title || ""}\nSummary: ${article.dek || ""}`)
+      .join("\n\n");
 
     const systemPrompt = "You are a strict SEO keyword API. You must analyze the articles and output ONLY a JSON object with a single key 'keyword' containing a 2-5 word keyword phrase. Example: {\"keyword\": \"Next.js hydration errors\"}";
     const userPrompt = `Articles:\n${contextText}`;
 
-    const model = process.env.OPENROUTER_SEO_MODEL || "google/gemma-4-26b-a4b-it:free";
+    const model = process.env.OPENROUTER_SEO_MODEL || process.env.OPENROUTER_FREE_MODEL || "google/gemma-4-26b-a4b-it:free";
 
     const result = await callOpenRouter({
       model,
@@ -39,15 +46,16 @@ export async function POST(request: NextRequest) {
       if (parsed.keyword) {
         keyword = parsed.keyword;
       }
-    } catch (e) {
+    } catch {
       console.error("Failed to parse keyword JSON:", result);
       // Fallback cleanup if it failed to output pure JSON
       keyword = (result || "").replace(/^.*?:\s*/i, "").replace(/["'{}]/g, "").trim();
     }
 
     return NextResponse.json({ success: true, keyword });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to generate keyword";
     console.error("generate-keyword error:", error);
-    return NextResponse.json({ error: error.message || "Failed to generate keyword" }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

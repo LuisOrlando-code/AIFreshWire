@@ -483,7 +483,7 @@ export function BlogDraftsClient({
             status: "draft",
             ai_model_name:
               process.env.NEXT_PUBLIC_OPENROUTER_BLOG_MODEL_DISPLAY ||
-              "google/gemma-4-26b-a4b-it:free",
+              "tiered OpenRouter",
             source_urls: [],
             generated_at: new Date().toISOString(),
             human_review_required: true,

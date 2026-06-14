@@ -4,6 +4,7 @@ import { ArrowRight, ExternalLink, Star } from "lucide-react"
 import { ScoreBadge } from "@/components/cards/ScoreBadge"
 import { VerificationBadge } from "@/components/cards/VerificationBadge"
 import { AiNewsArticle } from "@/lib/types/ai-news"
+import { formatRelativeAge, formatUtcTime } from "@/lib/time/display"
 
 type HeroSectionProps = {
   articles: AiNewsArticle[]
@@ -15,17 +16,6 @@ type HeroSectionProps = {
     newLastHour: number | null
   }
 }
-
-function timeAgo(dateStr: string, renderedAt: string) {
-  const diff = new Date(renderedAt).getTime() - new Date(dateStr).getTime()
-  const minutes = Math.max(0, Math.floor(diff / 60000))
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
-}
-
 
 export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps) {
   const now = new Date(renderedAt).getTime();
@@ -114,7 +104,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
 
           <div className="flex flex-col justify-center h-full pt-1">
              <div className="inline-flex items-center gap-1.5 rounded-sm bg-signal-cyan/10 px-2 py-1 text-[10px] font-mono text-signal-cyan">
-                Last verified {timeAgo(metrics.lastUpdated, renderedAt)}
+                Last verified {formatRelativeAge(metrics.lastUpdated, renderedAt)}
              </div>
           </div>
         </div>
@@ -166,7 +156,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
               LIVE INTELLIGENCE PREVIEW
             </div>
             <div className="font-mono text-[10px] text-foreground-muted">
-              {new Date(renderedAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })} UTC
+              {formatUtcTime(renderedAt)}
             </div>
           </div>
 
@@ -206,7 +196,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                     </div>
                     <span className="font-medium text-foreground-secondary">{leadArticle.sourceName}</span>
                     <span className="text-foreground-muted">/</span>
-                    <span className="text-foreground-muted">{timeAgo(leadArticle.publishedAt, renderedAt)}</span>
+                    <span className="text-foreground-muted">{formatRelativeAge(leadArticle.publishedAt, renderedAt)}</span>
                   </div>
                   <a
                     href={leadArticle.sourceUrl || leadArticle.url}
@@ -245,7 +235,7 @@ export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps)
                       <div className="mt-2 flex items-center gap-2 text-[10px] text-foreground-muted uppercase tracking-wide">
                         <span>{article.sourceName}</span>
                         <span>/</span>
-                        <span>{timeAgo(article.publishedAt, renderedAt)}</span>
+                        <span>{formatRelativeAge(article.publishedAt, renderedAt)}</span>
                       </div>
                     </Link>
                   ))}

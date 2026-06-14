@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
         body_markdown: generated.public_body_markdown,
         source_urls: generated.source_evidence.map((source) => source.source_url),
         image_url: draft.image_url || null,
-        ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free",
+        ai_model_name: "tiered-openrouter",
         prompt_version: "v1-update",
         status: "review",
         human_review_required: true,

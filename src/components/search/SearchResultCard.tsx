@@ -5,24 +5,11 @@ import Link from 'next/link';
 import { AiNewsArticle } from '@/lib/types/ai-news';
 import { Badge } from '@/components/ui/Badge';
 import { ExternalLink, ArrowRight } from 'lucide-react';
+import { formatRelativeAge } from '@/lib/time/display';
 
 interface SearchResultCardProps {
   article: AiNewsArticle;
   query?: string;
-}
-
-function timeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** Wrap matched terms in a <mark> element for visual highlighting */
@@ -82,7 +69,7 @@ export function SearchResultCard({ article, query }: SearchResultCardProps) {
             <span className="text-xs text-foreground-muted truncate max-w-[160px]">{article.sourceName}</span>
           )}
           {article.publishedAt && (
-            <span className="text-xs text-foreground-muted opacity-60">{timeAgo(article.publishedAt)}</span>
+            <span className="text-xs text-foreground-muted opacity-60">{formatRelativeAge(article.publishedAt)}</span>
           )}
         </div>
         <div className="flex items-center gap-3">

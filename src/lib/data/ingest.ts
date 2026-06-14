@@ -301,11 +301,12 @@ Category: ${article.category || 'AI'}
 Entity: ${article.primaryEntity || article.company || ''}`;
 
           const response = await callOpenRouter({
-             model: "google/gemma-4-26b-a4b-it:free",
+             model: process.env.OPENROUTER_FREE_MODEL || "google/gemma-4-26b-a4b-it:free",
              messages: [
                { role: "system", content: "You write sharp, concise AI intelligence briefings." },
                { role: "user", content: prompt }
-             ]
+             ],
+             allowPaidFallback: article.aiRelevanceScore >= 90 || article.signalScore >= 85,
           });
           if (response && response.trim().length > 10) {
              dynamicWhyItMatters = [response.trim()];

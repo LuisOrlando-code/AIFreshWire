@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { generateBlogDraft } from "@/lib/ai/generateBlogDraft";
 import { supabaseAdmin } from "@/lib/supabase/client";
+import { fetchOgImage } from "@/lib/utils/fetchOgImage";
 
 /**
  * POST /api/admin/auto-draft
@@ -10,13 +11,19 @@ import { supabaseAdmin } from "@/lib/supabase/client";
  * Picks the top-signal unprocessed articles from the last 4 hours,
  * groups them by topic cluster, and generates one draft per cluster.
  *
- * Auth: CRON_SECRET header required.
+ * Auth: CRON_SECRET or INGEST_SECRET via bearer token or x-cron-secret header.
  */
-export async function POST(request: NextRequest) {
-  // Validate cron secret
-  const cronSecret = process.env.CRON_SECRET;
+function isAuthorized(request: NextRequest) {
+  const expectedSecret = process.env.CRON_SECRET || process.env.INGEST_SECRET;
+  if (!expectedSecret) return false;
+
+  const authorization = request.headers.get("authorization");
   const authHeader = request.headers.get("x-cron-secret");
-  if (!cronSecret || authHeader !== cronSecret) {
+  return authorization === `Bearer ${expectedSecret}` || authHeader === expectedSecret;
+}
+
+async function handleAutoDraft(request: NextRequest) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -27,9 +34,7 @@ export async function POST(request: NextRequest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: topArticles, error: fetchError } = await (supabaseAdmin as any)
       .from("ai_articles")
-      .select(
-        "id, title, dek, source_name, source_url, category, published_at, signal_score, ai_relevance_score, company, model_name, content_lane"
-      )
+      .select("id, title, dek, source_name, source_url, category, published_at, signal_score, ai_relevance_score, company, model_name, content_lane, image_url")
       .gte("published_at", since)
       .gte("ai_relevance_score", 65)
       .order("signal_score", { ascending: false })
@@ -49,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Group by dominant entity/category (simple clustering: top 1–2 groups)
-    type ArticleRow = {
+type ArticleRow = {
       id: string;
       title: string;
       dek: string;
@@ -62,7 +67,16 @@ export async function POST(request: NextRequest) {
       company: string | null;
       model_name: string | null;
       content_lane: string | null;
+      image_url: string | null;
     };
+
+    async function resolveDraftImage(articles: ArticleRow[]) {
+      const existingImage = articles.find((article) => article.image_url)?.image_url;
+      if (existingImage) return existingImage;
+
+      const firstSourceUrl = articles.find((article) => article.source_url)?.source_url;
+      return firstSourceUrl ? await fetchOgImage(firstSourceUrl) : null;
+    }
 
     const grouped = new Map<string, ArticleRow[]>();
     for (const article of topArticles as ArticleRow[]) {
@@ -95,6 +109,11 @@ export async function POST(request: NextRequest) {
         url: a.source_url,
         source: a.source_name,
         dek: a.dek,
+        image_url: a.image_url,
+        published_at: a.published_at,
+        category: a.category,
+        signal_score: a.signal_score,
+        ai_relevance_score: a.ai_relevance_score,
       }));
 
       const entities = Array.from(
@@ -120,7 +139,7 @@ export async function POST(request: NextRequest) {
           title: `[Auto] Failed Draft: ${primaryKeyword}`,
           slug: `auto-failed-${Date.now()}`,
           body_markdown: draftResult.rawOutput || "Generation failed.",
-          ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free",
+          ai_model_name: "auto-tiered-openrouter",
           prompt_version: "v1-auto",
           status: "rejected",
           human_review_required: true,
@@ -130,6 +149,7 @@ export async function POST(request: NextRequest) {
       }
 
       const draft = draftResult.data;
+      const imageUrl = await resolveDraftImage(topForCluster);
 
       // 4. Save successful draft
       const { error: dbError } = await supabaseAdmin.from("blog_drafts").insert({
@@ -140,11 +160,12 @@ export async function POST(request: NextRequest) {
         excerpt: draft.excerpt,
         body_markdown: draft.public_body_markdown,
         source_urls: draft.source_evidence.map((s) => s.source_url),
-        ai_model_name: process.env.OPENROUTER_BLOG_MODEL || "google/gemma-4-26b-a4b-it:free",
+        image_url: imageUrl,
+        ai_model_name: "auto-tiered-openrouter",
         prompt_version: "v1-auto",
         status: "draft",
         human_review_required: true,
-      });
+      } as unknown as never);
 
       if (dbError) {
         console.error("[auto-draft] Supabase insert error:", dbError);
@@ -165,3 +186,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+export const GET = handleAutoDraft;
+export const POST = handleAutoDraft;

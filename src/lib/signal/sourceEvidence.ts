@@ -1,5 +1,6 @@
 import { AiNewsArticle, VerificationStatus } from '../types/ai-news';
 import { HOMEPAGE_AI_RELEVANCE_THRESHOLD } from './aiRelevance';
+import { hasTitleQualityRisk } from './feedQuality';
 
 export function isRenderableArticle(article: AiNewsArticle) {
   const sourceUrl = article.sourceUrl ?? article.url;
@@ -115,6 +116,10 @@ export function canRenderOnHomepage(article: AiNewsArticle): HomepageRenderDecis
 
   if (isGenericBusinessWithoutDirectAi(article)) {
     return { canRender: false, reason: 'Hidden: broad business/tech story without a direct AI angle.' };
+  }
+
+  if (hasTitleQualityRisk(article) && article.confidenceScore < 50 && !article.isFeatured) {
+    return { canRender: false, reason: 'Hidden: title/source quality risk needs review before public feed placement.' };
   }
 
   return { canRender: true, reason: 'Rendered: source-backed AI story with sufficient relevance evidence.' };

@@ -237,7 +237,7 @@ Return ONLY a valid JSON array of strings containing the URLs. Do not include ma
     let newUrls: string[] = [];
     try {
       const response = await callOpenRouter({
-        model: "openrouter/free",
+        model: process.env.OPENROUTER_SEARCH_MODEL || process.env.OPENROUTER_FREE_MODEL || "google/gemma-4-26b-a4b-it:free",
         messages: [{ role: "user", content: prompt }],
         temperature: 0.1,
         max_tokens: 700,

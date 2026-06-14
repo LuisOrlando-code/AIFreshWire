@@ -22,6 +22,7 @@ export interface OpenRouterOptions {
   max_tokens?: number;
   response_format?: { type: "json_object" };
   timeoutMs?: number;
+  allowPaidFallback?: boolean;
   tools?: Array<{
     type: "openrouter:web_search";
     parameters?: {
@@ -35,6 +36,31 @@ export interface OpenRouterOptions {
   }>;
 }
 
+type OpenRouterChoice = {
+  message?: {
+    content?: string | null;
+  };
+};
+
+type OpenRouterResponse = {
+  choices?: OpenRouterChoice[];
+};
+
+const DEFAULT_OPENROUTER_FREE_MODEL = "google/gemma-4-26b-a4b-it:free";
+
+const DEFAULT_OPENROUTER_FREE_FALLBACK_MODELS = [
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "qwen/qwen3-coder:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+];
+
+const DEFAULT_OPENROUTER_PAID_FALLBACK_MODELS = [
+  "google/gemini-2.5-flash",
+  "google/gemini-2.0-flash-001",
+  "anthropic/claude-3.5-haiku",
+  "openai/gpt-4o-mini",
+];
+
 function cleanHeaderEnvValue(value: string | undefined, fallback = "") {
   return (value || fallback)
     .replace(/^\uFEFF/, "")
@@ -44,19 +70,22 @@ function cleanHeaderEnvValue(value: string | undefined, fallback = "") {
     .replace(/[\r\n]/g, "");
 }
 
-export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
+export async function callOpenRouter(options: OpenRouterOptions): Promise<string> {
   const apiKey = cleanHeaderEnvValue(process.env.OPENROUTER_API_KEY);
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set.");
   }
   const referer = cleanHeaderEnvValue(process.env.AIFRESHWIRE_BASE_URL, "https://www.aifreshwire.com");
 
-  const fallback = options.fallbackModels || [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "qwen/qwen3-coder:free",
-    "nvidia/nemotron-3-ultra-550b-a55b:free"
-  ];
-  const modelsToTry = [options.model, ...fallback];
+  const configuredFreeModel = cleanHeaderEnvValue(process.env.OPENROUTER_FREE_MODEL, DEFAULT_OPENROUTER_FREE_MODEL);
+  const fallback = options.fallbackModels || DEFAULT_OPENROUTER_FREE_FALLBACK_MODELS;
+  const paidFallback = options.allowPaidFallback
+    ? [
+        cleanHeaderEnvValue(process.env.OPENROUTER_PAID_MODEL || process.env.OPENROUTER_BLOG_MODEL, "google/gemini-2.5-flash"),
+        ...DEFAULT_OPENROUTER_PAID_FALLBACK_MODELS,
+      ]
+    : [];
+  const modelsToTry = Array.from(new Set([options.model || configuredFreeModel, ...fallback, ...paidFallback]));
   let lastError: Error | null = null;
   let allRateLimited = true;
 
@@ -105,7 +134,7 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
       }
 
       allRateLimited = false;
-      const data = await response.json();
+      const data = (await response.json()) as OpenRouterResponse;
       if (!data.choices || data.choices.length === 0) {
         throw new Error(`No choices returned from OpenRouter for model ${currentModel}.`);
       }
@@ -113,16 +142,18 @@ export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
       const content = data.choices[0].message?.content;
       if (content === null || content === undefined) {
         console.error(`OpenRouter returned null/undefined content for model ${currentModel}:`, JSON.stringify(data, null, 2));
+        throw new Error(`OpenRouter returned empty content for model ${currentModel}.`);
       }
 
       return content;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
       // Don't overwrite our clean rate-limit message with raw API errors
-      if (!error.message.includes("Rate limit reached")) {
+      if (!message.includes("Rate limit reached")) {
         allRateLimited = false;
       }
-      console.warn(`Failed with model ${currentModel}:`, error.message);
-      lastError = error;
+      console.warn(`Failed with model ${currentModel}:`, message);
+      lastError = error instanceof Error ? error : new Error(message);
     }
   }
 

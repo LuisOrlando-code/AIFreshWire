@@ -17,7 +17,7 @@ export default async function LatestPage() {
     <FeedPageShell
       eyebrow="Latest AI news. Verified fast."
       title="Latest AI News"
-      description="A chronological wire of source-backed AI developments from AIFreshWire, ranked with Signal Scores and Confidence Scores so the most important changes stand out first."
+      description="Newest source-published AI developments from AIFreshWire, with the strongest verified signal elevated and related coverage grouped so duplicate updates do not crowd the wire."
       articleCount={articles.length}
     >
       <LatestAiFeed articles={articles} />

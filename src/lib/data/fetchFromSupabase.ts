@@ -8,6 +8,7 @@ import {
 } from '../signal/aiRelevance';
 import { articleMatchesCategoryIntent, SOFT_CATEGORY_FILTERS } from '../signal/categoryIntent';
 import { canRenderOnHomepage } from '../signal/sourceEvidence';
+import { cleanStoryTitle } from '../signal/feedQuality';
 
 // Mock fallback just in case the DB is empty during development
 import { getFallbackData } from './fallback';
@@ -31,7 +32,7 @@ export function mapArticleRow(row: any): AiNewsArticle {
   const normalizedCompanies = (row.related_companies || []).map((value: string) => normalizeEntityName(value));
   const normalizedModels = row.related_models || [];
   const fallbackRelevance = assessAiRelevance({
-    title: row.title,
+    title: cleanStoryTitle(row.title || ''),
     dek: row.dek || undefined,
     summary: row.summary || undefined,
     company: row.company ? normalizeEntityName(row.company) : undefined,
@@ -58,6 +59,7 @@ export function mapArticleRow(row: any): AiNewsArticle {
     sourceType: row.source_type,
     sourceUrl: row.source_url || row.url,
     category: row.category as AiNewsCategory,
+    imageUrl: row.image_url || undefined,
     company: row.company ? normalizeEntityName(row.company) : undefined,
     modelName: row.model_name || undefined,
     publishedAt: row.published_at,
@@ -126,9 +128,9 @@ export async function getLatestArticles(limit = 20, category?: string, contentLa
     .neq('raw_provider', 'fallback')
     .or('confidence_score.gte.30,is_featured.eq.true')
     .gte('ai_relevance_score', 65)
+    .order('published_at', { ascending: false })
     .order('is_featured', { ascending: false, nullsFirst: false })
     .order('ai_relevance_score', { ascending: false })
-    .order('published_at', { ascending: false })
     .limit(limit * 6);
 
   if (category && !SOFT_CATEGORY_FILTERS.has(category)) {

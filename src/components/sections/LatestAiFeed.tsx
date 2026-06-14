@@ -20,7 +20,9 @@ import { ScoreBadge } from "@/components/cards/ScoreBadge"
 import { VerificationBadge } from "@/components/cards/VerificationBadge"
 import { buildArticleIntelligence } from "@/lib/intelligence/dailyBriefing"
 import { articleMatchesCategoryIntent } from "@/lib/signal/categoryIntent"
+import { canLeadPublicFeed, clusterArticles, hasTitleQualityRisk } from "@/lib/signal/feedQuality"
 import { canRenderOnHomepage } from "@/lib/signal/sourceEvidence"
+import { formatFeedTimestamp } from "@/lib/time/display"
 import { AiNewsArticle, AiNewsCategory } from "@/lib/types/ai-news"
 import { cn } from "@/lib/utils"
 
@@ -43,10 +45,6 @@ type LatestAiFeedProps = {
   devSignalArticles?: AiNewsArticle[]
   lockedCategory?: AiNewsCategory
   heading?: string
-}
-
-function formatFeedTime(value: string) {
-  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 }
 
 function getArticleSummary(article: AiNewsArticle) {
@@ -151,6 +149,42 @@ function getLeadCandidate(articles: AiNewsArticle[]) {
 }
 
 const GITHUB_DENSITY_CAP = 3; // max GitHub items before forcing them to "View more developer signals"
+
+function sortForLeadPlacement(articles: AiNewsArticle[]) {
+  return [...articles].sort((a, b) => {
+    const statusBoost = (article: AiNewsArticle) =>
+      article.verificationStatus === "verified" ? 28 : article.verificationStatus === "corroborated" ? 20 : article.isFeatured ? 16 : 0
+    const recencyBoost = (article: AiNewsArticle) => {
+      const ageHours = (Date.now() - new Date(article.publishedAt).getTime()) / (1000 * 60 * 60)
+      return Math.max(0, 36 - Math.min(36, ageHours))
+    }
+    const scoreA = a.confidenceScore * 1.2 + a.signalScore + statusBoost(a) + recencyBoost(a)
+    const scoreB = b.confidenceScore * 1.2 + b.signalScore + statusBoost(b) + recencyBoost(b)
+    return scoreB - scoreA
+  })
+}
+
+function buildClusterContext(articles: AiNewsArticle[]) {
+  const clusters = clusterArticles(articles)
+  const relatedById = new Map<string, AiNewsArticle[]>()
+  const hiddenIds = new Set<string>()
+
+  for (const group of clusters.values()) {
+    if (group.length < 2) continue
+
+    const sorted = [...group].sort((a, b) => {
+      const scoreA = a.confidenceScore + a.signalScore + (canLeadPublicFeed(a) ? 20 : 0)
+      const scoreB = b.confidenceScore + b.signalScore + (canLeadPublicFeed(b) ? 20 : 0)
+      return scoreB - scoreA || new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    })
+    const canonical = sorted[0]
+    const related = sorted.slice(1)
+    relatedById.set(canonical.id, related)
+    related.forEach((article) => hiddenIds.add(article.id))
+  }
+
+  return { relatedById, hiddenIds }
+}
 
 export function LatestAiFeed({ articles: initialArticles, devSignalArticles = [], lockedCategory, heading = "Latest AI Feed" }: LatestAiFeedProps) {
   const [activeCategory, setActiveCategory] = React.useState<AiNewsCategory | "all" | "developer_signals">(lockedCategory || "all")
@@ -268,8 +302,10 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
     ? renderableArticles
     : renderableArticles.filter((article) => articleMatchesCategoryIntent(article, activeCategory))
 
-  const leadArticle = getLeadCandidate(filtered)
-  const remainingArticles = leadArticle ? filtered.filter((article) => article.id !== leadArticle.id) : filtered
+  const { relatedById, hiddenIds } = React.useMemo(() => buildClusterContext(filtered), [filtered])
+  const clusteredArticles = filtered.filter((article) => !hiddenIds.has(article.id))
+  const leadArticle = sortForLeadPlacement(clusteredArticles.filter(canLeadPublicFeed))[0] || getLeadCandidate(clusteredArticles)
+  const remainingArticles = leadArticle ? clusteredArticles.filter((article) => article.id !== leadArticle.id) : clusteredArticles
   const secondaryArticles = remainingArticles.slice(0, 3)
   const timelineArticles = remainingArticles.slice(3, visibleCount)
   const timelineGroups = groupByFeedLane(timelineArticles)
@@ -286,7 +322,7 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
             {heading}
           </div>
           <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">
-            Chronological AI updates with source evidence, verification status, and ranking signals surfaced before you click.
+            Newest source-published AI updates with source evidence, verification status, and ranking signals surfaced before you click.
           </p>
         </div>
 
@@ -323,7 +359,7 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-5">
-            {leadArticle && <LeadStory article={leadArticle} />}
+            {leadArticle && <LeadStory article={leadArticle} relatedArticles={relatedById.get(leadArticle.id) || []} />}
 
             {secondaryArticles.length > 0 && (
               <div className="grid gap-4 md:grid-cols-3">
@@ -338,7 +374,7 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
                 <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-foreground-secondary">
                     <ScanLine className="h-4 w-4 text-signal-cyan" />
-                    Live Wire
+                    Latest Source-Published
                   </div>
                   <span className="text-xs text-foreground-muted">{Math.max(remainingArticles.length - 3, 0)} more tracked updates</span>
                 </div>
@@ -366,7 +402,7 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
                       </div>
                       <div className="divide-y divide-border-subtle">
                         {group.articles.map((article) => (
-                          <TimelineStory key={article.id} article={article} />
+                          <TimelineStory key={article.id} article={article} relatedArticles={relatedById.get(article.id) || []} />
                         ))}
                       </div>
                     </div>
@@ -443,7 +479,36 @@ export function LatestAiFeed({ articles: initialArticles, devSignalArticles = []
   )
 }
 
-function LeadStory({ article }: { article: AiNewsArticle }) {
+function ClusterNote({ relatedArticles, compact = false }: { relatedArticles: AiNewsArticle[]; compact?: boolean }) {
+  if (relatedArticles.length === 0) return null
+
+  return (
+    <div className={cn(
+      "rounded-md border border-border-subtle bg-background/35 text-foreground-secondary",
+      compact ? "mt-2 px-2 py-1.5 text-xs" : "mt-4 px-3 py-2 text-sm",
+    )}>
+      <span className="font-bold text-foreground">Story cluster: </span>
+      {relatedArticles.length + 1} related source update{relatedArticles.length === 0 ? "" : "s"} tracked.
+      {!compact && (
+        <span className="ml-1 text-foreground-muted">
+          Latest related: {relatedArticles[0]?.sourceName}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function QualityFlag({ article }: { article: AiNewsArticle }) {
+  if (!hasTitleQualityRisk(article)) return null
+
+  return (
+    <span className="rounded border border-signal-amber/25 bg-signal-amber/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-signal-amber">
+      Review Signal
+    </span>
+  )
+}
+
+function LeadStory({ article, relatedArticles = [] }: { article: AiNewsArticle; relatedArticles?: AiNewsArticle[] }) {
   const isLowConfidence = article.confidenceScore < 75
 
   return (
@@ -454,7 +519,11 @@ function LeadStory({ article }: { article: AiNewsArticle }) {
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <CategoryPill category={article.category} />
             {article.isSponsored && <SponsoredBadge />}
-            <span className="text-xs text-foreground-muted">{formatFeedTime(article.publishedAt)}</span>
+            <span className="rounded border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+              Top Verified Signal
+            </span>
+            <QualityFlag article={article} />
+            <span className="text-xs text-foreground-muted">{formatFeedTimestamp(article.publishedAt)}</span>
             <VerificationBadge status={article.verificationStatus} />
           </div>
           <h2 className="max-w-3xl text-3xl font-bold leading-tight text-foreground sm:text-4xl">
@@ -467,6 +536,7 @@ function LeadStory({ article }: { article: AiNewsArticle }) {
           </p>
           {isLowConfidence && <LowConfidenceNotice />}
           <WhyThisIsHere article={article} className="mt-4" />
+          <ClusterNote relatedArticles={relatedArticles} />
           <EntityTags article={article} className="mt-5" />
         </div>
 
@@ -504,7 +574,8 @@ function SecondaryStory({ article }: { article: AiNewsArticle }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <CategoryPill category={article.category} />
         {article.isSponsored && <SponsoredBadge />}
-        <span className="text-xs text-foreground-muted">{formatFeedTime(article.publishedAt)}</span>
+        <QualityFlag article={article} />
+        <span className="text-xs text-foreground-muted">{formatFeedTimestamp(article.publishedAt)}</span>
       </div>
       <h3 className="text-lg font-bold leading-snug text-foreground">
         <Link href={`/news/${article.slug}`} className="transition-colors group-hover:text-signal-cyan">
@@ -521,13 +592,13 @@ function SecondaryStory({ article }: { article: AiNewsArticle }) {
   )
 }
 
-function TimelineStory({ article }: { article: AiNewsArticle }) {
+function TimelineStory({ article, relatedArticles = [] }: { article: AiNewsArticle; relatedArticles?: AiNewsArticle[] }) {
   const isLowConfidence = article.confidenceScore < 75
 
   return (
     <article className="grid gap-4 p-4 transition-colors hover:bg-surface/50 md:grid-cols-[92px_minmax(0,1fr)_210px] md:p-5">
       <div className="flex items-center gap-3 md:block">
-        <p className="font-mono text-xs font-bold text-signal-cyan">{formatFeedTime(article.publishedAt)}</p>
+        <p className="font-mono text-xs font-bold text-signal-cyan">{formatFeedTimestamp(article.publishedAt)}</p>
         <div className="mt-0 h-px flex-1 bg-border-subtle md:mt-3 md:h-10 md:w-px md:bg-signal-cyan/35" />
       </div>
 
@@ -535,6 +606,7 @@ function TimelineStory({ article }: { article: AiNewsArticle }) {
         <div className="flex flex-wrap items-center gap-2">
           <CategoryPill category={article.category} />
           {article.isSponsored && <SponsoredBadge />}
+          <QualityFlag article={article} />
           <VerificationBadge status={article.verificationStatus} className="scale-90 origin-left" />
         </div>
         <h3 className="mt-2 text-lg font-bold leading-snug text-foreground">
@@ -545,6 +617,7 @@ function TimelineStory({ article }: { article: AiNewsArticle }) {
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground-secondary">{getArticleSummary(article)}</p>
         {isLowConfidence && <LowConfidenceNotice compact />}
         <WhyThisIsHere article={article} className="mt-2" compact />
+        <ClusterNote relatedArticles={relatedArticles} compact />
         <EntityTags article={article} className="mt-3" compact />
       </div>
 
