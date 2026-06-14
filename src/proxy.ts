@@ -22,12 +22,12 @@ export function proxy(request: NextRequest) {
 
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com https://va.vercel-scripts.com ${isProd ? '' : "'unsafe-eval'"};
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://partner.googleadservices.com ${isProd ? '' : "'unsafe-eval'"};
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     img-src 'self' blob: data: https:;
     font-src 'self' data: https://fonts.gstatic.com;
-    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com;
-    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com;
+    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net;
+    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';

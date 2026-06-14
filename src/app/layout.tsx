@@ -97,6 +97,13 @@ export default async function RootLayout({
     >
       <head>
         <script
+          async
+          nonce={nonce}
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9712970521775555"
+          crossOrigin="anonymous"
+        />
+        <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
