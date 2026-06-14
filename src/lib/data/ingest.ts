@@ -413,9 +413,9 @@ Entity: ${article.primaryEntity || article.company || ''}`;
         allArticles.push(article);
 
         // Auto-Publish to Twitter if highly relevant
-        if (article.aiRelevanceScore >= 80) {
-          publishIntelligenceToTwitter(article).catch(e => console.error('[Twitter] async publish error:', e));
-        }
+        // if (article.aiRelevanceScore >= 80) {
+        //   publishIntelligenceToTwitter(article).catch(e => console.error('[Twitter] async publish error:', e));
+        // }
 
       } catch (err: any) {
         console.error('Error processing item:', err);
