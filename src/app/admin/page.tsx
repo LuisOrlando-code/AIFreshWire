@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { Metadata } from "next"
-import { Database, Mail, ShieldCheck, Users, Megaphone, Rocket, Building2, Wrench, Newspaper, Search, SlidersHorizontal, ExternalLink } from "lucide-react"
+import { Database, Mail, ShieldCheck, Users, Megaphone, Rocket, Building2, Wrench, Newspaper, Search, SlidersHorizontal, ExternalLink, Share2 } from "lucide-react"
 
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton"
 import { FeatureButton } from "@/components/admin/FeatureButton"
@@ -289,6 +289,13 @@ export default async function AdminDashboardPage({
           >
             <Newspaper className="h-4 w-4" />
             Blog Drafts
+          </Link>
+          <Link
+            href="/admin/social-queue"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-border-subtle px-3 text-sm font-medium text-foreground-secondary transition-colors hover:border-signal-cyan/40 hover:text-signal-cyan"
+          >
+            <Share2 className="h-4 w-4" />
+            Social Queue
           </Link>
           <AdminSignOutButton />
         </div>
