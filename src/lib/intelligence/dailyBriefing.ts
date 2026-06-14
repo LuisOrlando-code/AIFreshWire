@@ -175,8 +175,18 @@ export function buildDailyBriefing(articles: AiNewsArticle[], limit = 5): DailyB
     .sort((a, b) => {
       const statusBoost = (article: AiNewsArticle) =>
         article.verificationStatus === "verified" ? 18 : article.verificationStatus === "corroborated" ? 12 : 0;
-      const scoreA = a.signalScore * 1.4 + a.confidenceScore + (a.aiRelevanceScore || 0) * 0.4 + statusBoost(a);
-      const scoreB = b.signalScore * 1.4 + b.confidenceScore + (b.aiRelevanceScore || 0) * 0.4 + statusBoost(b);
+      
+      const now = Date.now();
+      const hoursSinceA = Math.max(0, (now - new Date(a.publishedAt).getTime()) / (1000 * 60 * 60));
+      const hoursSinceB = Math.max(0, (now - new Date(b.publishedAt).getTime()) / (1000 * 60 * 60));
+      
+      // Decay penalty: lose 1.5 points per hour old, capped at -80 points
+      const recencyPenaltyA = Math.min(hoursSinceA * 1.5, 80);
+      const recencyPenaltyB = Math.min(hoursSinceB * 1.5, 80);
+
+      const scoreA = a.signalScore * 1.4 + a.confidenceScore + (a.aiRelevanceScore || 0) * 0.4 + statusBoost(a) - recencyPenaltyA;
+      const scoreB = b.signalScore * 1.4 + b.confidenceScore + (b.aiRelevanceScore || 0) * 0.4 + statusBoost(b) - recencyPenaltyB;
+      
       return scoreB - scoreA;
     })
     .slice(0, limit);

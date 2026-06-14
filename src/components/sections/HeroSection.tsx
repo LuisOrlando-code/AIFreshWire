@@ -28,21 +28,37 @@ function timeAgo(dateStr: string, renderedAt: string) {
 
 
 export function HeroSection({ articles, metrics, renderedAt }: HeroSectionProps) {
-  // Priority 1: explicitly featured articles
-  const featuredArticles = articles.filter((a) => a.isFeatured)
+  const now = new Date(renderedAt).getTime();
   
-  // Priority 2: verified / official
+  // Priority 1: explicitly featured articles
+  const featuredArticles = articles.filter((a) => a.isFeatured);
+  
+  // Priority 2: Highly verified/official, decent confidence, and strictly recent (last 72 hours)
   const verifiedArticles = articles
-    .filter((article) => !article.isFeatured && (article.verificationStatus === "verified" || article.isOfficialSource || article.isPrimarySource))
+    .filter((article) => {
+      if (article.isFeatured) return false;
+      if (article.confidenceScore < 60) return false; // Filter low confidence out of LIVE preview
+      
+      const hoursOld = (now - new Date(article.publishedAt).getTime()) / (1000 * 60 * 60);
+      if (hoursOld > 72) return false; // Hide stale news
+      
+      return (article.verificationStatus === "verified" || article.isOfficialSource || article.isPrimarySource || (article.aiRelevanceScore || 0) >= 80);
+    })
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
-  // Combine featured + verified, taking top 4 for the feed
-  const heroFeedArticles = [...featuredArticles, ...verifiedArticles].slice(0, 4)
+  let heroFeedArticles = [...featuredArticles, ...verifiedArticles];
 
-  // Fallback to absolute newest if nothing is verified/featured
-  const leadArticle = heroFeedArticles[0] || articles[0]
-  const supportingArticles = heroFeedArticles.length > 1 
-    ? heroFeedArticles.slice(1) 
-    : articles.filter(a => a.id !== leadArticle?.id).slice(0, 3)
+  // Fill remaining slots with the newest high-confidence articles to keep it feeling "LIVE"
+  if (heroFeedArticles.length < 4) {
+    const recentFallback = articles
+      .filter((a) => a.confidenceScore >= 60 && !heroFeedArticles.find((h) => h.id === a.id))
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    heroFeedArticles = [...heroFeedArticles, ...recentFallback];
+  }
+
+  const finalFeed = heroFeedArticles.slice(0, 4);
+  const leadArticle = finalFeed[0] || articles[0];
+  const supportingArticles = finalFeed.slice(1);
 
   return (
     <div className="relative z-10 grid grid-cols-1 gap-8 lg:gap-10 lg:grid-cols-12 lg:items-center pt-4 pb-12">
