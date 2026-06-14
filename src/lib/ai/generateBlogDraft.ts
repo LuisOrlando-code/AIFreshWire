@@ -100,6 +100,7 @@ export async function generateBlogDraft(params: {
   try {
     rawOutput = await callOpenRouter({
       model,
+      fallbackModels: ["nvidia/nemotron-3-ultra-550b-a55b:free"],
       messages: [
         { role: 'system', content: blogSystemPrompt },
         { role: 'user', content: userPrompt }
@@ -134,6 +135,7 @@ export async function generateBlogDraft(params: {
       console.log("Retrying with repair prompt...");
       const repairOutput = await callOpenRouter({
         model,
+        fallbackModels: ["nvidia/nemotron-3-ultra-550b-a55b:free"],
         messages: [
           { role: 'system', content: blogSystemPrompt },
           { role: 'user', content: userPrompt },

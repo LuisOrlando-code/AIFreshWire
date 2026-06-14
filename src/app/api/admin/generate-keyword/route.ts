@@ -27,6 +27,7 @@ ${contextText}`;
 
     const result = await callOpenRouter({
       model,
+      fallbackModels: ["nvidia/nemotron-3-ultra-550b-a55b:free"],
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
       max_tokens: 20,

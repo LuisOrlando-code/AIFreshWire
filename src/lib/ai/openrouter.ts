@@ -3,6 +3,11 @@
  * Keeping the logic server-side to ensure OPENROUTER_API_KEY is not exposed to the client.
  */
 
+/**
+ * OpenRouter API client
+ * Keeping the logic server-side to ensure OPENROUTER_API_KEY is not exposed to the client.
+ */
+
 export interface OpenRouterMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -10,6 +15,7 @@ export interface OpenRouterMessage {
 
 export interface OpenRouterOptions {
   model: string;
+  fallbackModels?: string[];
   messages: OpenRouterMessage[];
   temperature?: number;
   top_p?: number;
@@ -38,48 +44,61 @@ function cleanHeaderEnvValue(value: string | undefined, fallback = "") {
     .replace(/[\r\n]/g, "");
 }
 
-export async function callOpenRouter(options: OpenRouterOptions) {
+export async function callOpenRouter(options: OpenRouterOptions): Promise<any> {
   const apiKey = cleanHeaderEnvValue(process.env.OPENROUTER_API_KEY);
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not set.");
   }
   const referer = cleanHeaderEnvValue(process.env.AIFRESHWIRE_BASE_URL, "https://www.aifreshwire.com");
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": referer,
-      "X-Title": "AIFreshWire Editorial Engine",
-    },
-    signal: AbortSignal.timeout(options.timeoutMs ?? 55000),
-    body: JSON.stringify({
-      model: options.model,
-      messages: options.messages,
-      temperature: options.temperature,
-      top_p: options.top_p,
-      max_tokens: options.max_tokens,
-      response_format: options.response_format,
-      tools: options.tools,
-    }),
-  });
+  const fallback = options.fallbackModels || ["nvidia/nemotron-3-ultra-550b-a55b:free"];
+  const modelsToTry = [options.model, ...fallback];
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`OpenRouter API error (${response.status}): ${errorText}`);
+  for (const currentModel of modelsToTry) {
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": referer,
+          "X-Title": "AIFreshWire Editorial Engine",
+        },
+        signal: AbortSignal.timeout(options.timeoutMs ?? 55000),
+        body: JSON.stringify({
+          model: currentModel,
+          messages: options.messages,
+          temperature: options.temperature,
+          top_p: options.top_p,
+          max_tokens: options.max_tokens,
+          response_format: options.response_format,
+          tools: options.tools,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OpenRouter API error (${response.status}) for model ${currentModel}: ${errorText}`);
+      }
+
+      const data = await response.json();
+      if (!data.choices || data.choices.length === 0) {
+        throw new Error(`No choices returned from OpenRouter for model ${currentModel}.`);
+      }
+
+      const content = data.choices[0].message?.content;
+      if (content === null || content === undefined) {
+        console.error(`OpenRouter returned null/undefined content for model ${currentModel}:`, JSON.stringify(data, null, 2));
+      }
+
+      return content;
+    } catch (error: any) {
+      console.warn(`Failed with model ${currentModel}:`, error.message);
+      lastError = error;
+      // Continue loop to try the next fallback model
+    }
   }
 
-  const data = await response.json();
-  if (!data.choices || data.choices.length === 0) {
-    console.error("OpenRouter returned no choices:", JSON.stringify(data, null, 2));
-    throw new Error("No choices returned from OpenRouter.");
-  }
-
-  const content = data.choices[0].message?.content;
-  if (content === null || content === undefined) {
-    console.error("OpenRouter returned null/undefined content:", JSON.stringify(data, null, 2));
-  }
-
-  return content;
+  throw lastError || new Error("All OpenRouter models failed.");
 }
