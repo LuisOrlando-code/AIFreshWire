@@ -59,6 +59,16 @@ function getRawRelevanceText(rawItem: RawNewsItem) {
   ].filter(Boolean).join(' ');
 }
 
+function isCommercialDiscoveryProvider(provider: string) {
+  return provider === 'newsapi' || provider === 'gnews' || provider === 'currents';
+}
+
+function isDiscoveryNoise(rawItem: RawNewsItem) {
+  return /\b(crossword|word search|quiz|puzzle|horoscope|lottery|sports betting|recipe)\b/i.test(
+    `${rawItem.title} ${rawItem.summary || ''} ${rawItem.description || ''}`,
+  );
+}
+
 function determineContentLaneAndSignalType(
   rawItem: RawNewsItem,
   aiScore: number,
@@ -230,7 +240,8 @@ export async function runIngestionPipeline() {
         // Stage 2: AI Relevance
         const relevanceText = getRawRelevanceText(rawItem);
         const quickRelevance = assessAiRelevance({ title: rawItem.title, summary: relevanceText });
-        if (!isFreshAiRelevantRawItem({ title: rawItem.title, summary: relevanceText })) {
+        const passesDiscoveryGate = isCommercialDiscoveryProvider(result.provider) && quickRelevance.score >= 12 && !isDiscoveryNoise(rawItem);
+        if (!passesDiscoveryGate && !isFreshAiRelevantRawItem({ title: rawItem.title, summary: relevanceText })) {
           if (result.provider === 'github' && quickRelevance.score >= 20) {
             report.devSignalsSaved++;
             totalDevSignals++;
