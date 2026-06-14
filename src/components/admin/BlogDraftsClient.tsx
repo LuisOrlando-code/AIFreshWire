@@ -308,7 +308,7 @@ function GenerateModal({
                 ) : (
                   <Sparkles className="h-3 w-3" />
                 )}
-                Auto-Generate with Gemma
+                Auto-Generate with AI
               </button>
             </div>
             <input
