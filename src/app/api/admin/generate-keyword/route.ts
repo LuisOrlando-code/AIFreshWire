@@ -16,25 +16,31 @@ export async function POST(request: NextRequest) {
 
     const contextText = articles.map((a: any) => `Title: ${a.title}\nSummary: ${a.dek}`).join("\n\n");
 
-    const prompt = `You are a world-class SEO strategist. Based on the following news articles, generate the single best, high-volume search keyword or keyphrase (2-5 words) that this blog post should target to rank on Google. 
-
-Do not include quotes, markdown, or any conversational text. Reply with ONLY the keyword.
-
-Articles:
-${contextText}`;
+    const systemPrompt = "You are an automated SEO keyword generator API. You MUST output ONLY a single 2-5 word keyword or keyphrase. NEVER output any conversational text, explanations, or quotes. Do not describe what the user wants.";
+    const userPrompt = `Generate the single best high-volume search keyword for a blog post covering these articles:\n\n${contextText}\n\nKeyword:`;
 
     const model = process.env.OPENROUTER_SEO_MODEL || "google/gemma-4-26b-a4b-it:free";
 
     const result = await callOpenRouter({
       model,
       fallbackModels: ["nvidia/nemotron-3-ultra-550b-a55b:free"],
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.2,
-      max_tokens: 20,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.1,
+      max_tokens: 15,
       timeoutMs: 15000,
     });
 
-    const keyword = result?.trim().replace(/["']/g, "") || "AI News";
+    let keyword = result?.trim() || "AI News";
+    
+    // Clean up common conversational prefixes if the model ignores instructions
+    keyword = keyword.replace(/^Here is the.*?keyword.*?:/i, "")
+      .replace(/^The best.*?keyword.*?is/i, "")
+      .replace(/^["'](.*)["']$/, "$1") // remove surrounding quotes
+      .replace(/\.$/, "") // remove trailing period
+      .trim();
 
     return NextResponse.json({ success: true, keyword });
   } catch (error: any) {
