@@ -13,6 +13,10 @@ type BlogDraftActionRow = {
 };
 
 const BEST_PUBLISH_HOURS_UTC = [13, 16, 20];
+const ADMIN_REVIEW_WARNING_BLOCKERS = new Set([
+  "sensitive_story_needs_review",
+  "needs_second_source_or_override",
+]);
 
 function nextBestSlot(index: number) {
   const now = new Date();
@@ -44,12 +48,16 @@ function getPublishBlockers(draft: BlogDraftActionRow) {
     : [];
 }
 
-function canPublishDraft(draft: BlogDraftActionRow) {
+function getHardPublishBlockers(draft: BlogDraftActionRow) {
+  return getPublishBlockers(draft).filter((blocker) => !ADMIN_REVIEW_WARNING_BLOCKERS.has(blocker));
+}
+
+function canPublishDraft(draft: BlogDraftActionRow, options: { allowAdminReviewWarnings?: boolean } = {}) {
   if (draft.status !== "approved") return "Draft must be approved before publishing.";
   if (draft.human_review_required) return "Draft still requires human review.";
   if ((draft.source_urls?.length || 0) === 0) return "Draft needs source evidence before publishing.";
 
-  const blockers = getPublishBlockers(draft);
+  const blockers = options.allowAdminReviewWarnings ? getHardPublishBlockers(draft) : getPublishBlockers(draft);
   if (blockers.length > 0) return `Draft has unresolved blockers: ${blockers.join(", ")}`;
 
   return null;
@@ -84,10 +92,18 @@ export async function publishBlogDraft(id: string) {
   }
 
   const draft = data as unknown as BlogDraftActionRow;
-  const blocker = canPublishDraft(draft);
+  const blocker = canPublishDraft(draft, { allowAdminReviewWarnings: true });
   if (blocker) return { success: false, error: blocker };
 
   const now = new Date().toISOString();
+  const remainingBlockers = getHardPublishBlockers(draft);
+  const adminMetadata = {
+    ...(draft.admin_metadata || {}),
+    admin_publish_blockers: remainingBlockers,
+    admin_review_warnings_overridden: getPublishBlockers(draft).filter((blocker) => ADMIN_REVIEW_WARNING_BLOCKERS.has(blocker)),
+    manually_published_at: now,
+  };
+
   const { error: updateError } = await supabaseAdmin
     .from("blog_drafts")
     .update({
@@ -96,6 +112,7 @@ export async function publishBlogDraft(id: string) {
       approved_at: now,
       auto_publish: false,
       human_review_required: false,
+      admin_metadata: adminMetadata,
     } as unknown as never)
     .eq("id", id);
 
