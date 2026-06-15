@@ -20,14 +20,23 @@ export function proxy(request: NextRequest) {
   const supabaseDomain = supabaseUrl.replace('https://', '')
   const isProd = process.env.NODE_ENV === 'production'
 
+  const googleAdSources = [
+    'https://pagead2.googlesyndication.com',
+    'https://tpc.googlesyndication.com',
+    'https://googleads.g.doubleclick.net',
+    'https://partner.googleadservices.com',
+    'https://pagead2.googleadservices.com',
+    'https://www.googletagservices.com',
+  ].join(' ')
+
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://partner.googleadservices.com ${isProd ? '' : "'unsafe-eval'"};
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://s3.tradingview.com https://www.tradingview.com https://va.vercel-scripts.com ${googleAdSources} ${isProd ? '' : "'unsafe-eval'"};
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     img-src 'self' blob: data: https:;
     font-src 'self' data: https://fonts.gstatic.com;
-    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google;
-    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com;
+    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com ${googleAdSources} https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google;
+    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com ${googleAdSources} https://ep2.adtrafficquality.google https://www.google.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';
