@@ -194,10 +194,8 @@ export async function generateBlogDraft(params: {
     .replace('{entitiesJson}', JSON.stringify(params.entities, null, 2))
     .replace('{currentDate}', new Date().toISOString());
 
-  const usePaidModel = shouldUsePaidModel(params.sources);
-  const model = usePaidModel
-    ? process.env.OPENROUTER_PAID_MODEL || process.env.OPENROUTER_BLOG_MODEL || "google/gemini-2.5-flash"
-    : process.env.OPENROUTER_FREE_MODEL || "google/gemma-4-26b-a4b-it:free";
+  const allowPaidFallback = shouldUsePaidModel(params.sources);
+  const model = process.env.OPENROUTER_FREE_MODEL || "google/gemma-4-26b-a4b-it:free";
 
   let rawOutput = '';
   try {
@@ -211,7 +209,7 @@ export async function generateBlogDraft(params: {
       top_p: 0.9,
       max_tokens: params.maxTokens ?? 16000,
       response_format: { type: 'json_object' },
-      allowPaidFallback: usePaidModel,
+      allowPaidFallback,
       timeoutMs: params.timeoutMs,
     });
 
@@ -249,7 +247,7 @@ export async function generateBlogDraft(params: {
         top_p: 0.9,
         max_tokens: params.maxTokens ?? 16000,
         response_format: { type: 'json_object' },
-        allowPaidFallback: usePaidModel,
+        allowPaidFallback,
         timeoutMs: params.timeoutMs,
       });
 

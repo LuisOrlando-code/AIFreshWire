@@ -49,6 +49,12 @@ type OpenRouterResponse = {
 const DEFAULT_OPENROUTER_FREE_MODEL = "google/gemma-4-26b-a4b-it:free";
 
 const DEFAULT_OPENROUTER_FREE_FALLBACK_MODELS = [
+  "openai/gpt-oss-20b:free",
+  "qwen/qwen3-next-80b-a3b-instruct:free",
+  "google/gemma-4-31b-it:free",
+  "meta-llama/llama-3.2-3b-instruct:free",
+  "nvidia/nemotron-3-super-120b-a12b:free",
+  "nex-agi/nex-n2-pro:free",
   "meta-llama/llama-3.3-70b-instruct:free",
   "qwen/qwen3-coder:free",
   "nvidia/nemotron-3-ultra-550b-a55b:free",
