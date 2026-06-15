@@ -26,8 +26,8 @@ export function proxy(request: NextRequest) {
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     img-src 'self' blob: data: https:;
     font-src 'self' data: https://fonts.gstatic.com;
-    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net;
-    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com;
+    connect-src 'self' ${supabaseUrl} wss://${supabaseDomain} https://vitals.vercel-insights.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google;
+    frame-src 'self' https://s3.tradingview.com https://www.tradingview.com https://www.tradingview-widget.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';

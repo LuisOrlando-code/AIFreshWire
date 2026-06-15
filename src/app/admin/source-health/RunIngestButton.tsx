@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Play, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { runIngestionAction } from './actions';
 
 type RunState = 'idle' | 'running' | 'success' | 'error';
 
@@ -15,16 +14,22 @@ export function RunIngestButton() {
   const handleRun = async () => {
     setState('running');
     setMessage('');
+
     try {
-      const result = await runIngestionAction();
+      const response = await fetch('/api/admin/ingest/run', { method: 'POST' });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to queue ingestion');
+      }
+
       setState('success');
-      setMessage(`Done — fetched ${result.fetched}, inserted ${result.inserted}, updated ${result.updated}`);
+      setMessage('Ingestion queued. Refresh in about 2 minutes for new run results.');
       router.refresh();
     } catch (err) {
       setState('error');
-      setMessage(String(err));
+      setMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      // Reset to idle after 6 seconds
       setTimeout(() => {
         setState('idle');
         setMessage('');
@@ -48,7 +53,7 @@ export function RunIngestButton() {
           : state === 'error'
           ? <XCircle className="w-4 h-4" />
           : <Play className="w-4 h-4" />}
-        {isRunning ? 'Ingesting… (30s)' : 'Run Ingestion Now'}
+        {isRunning ? 'Queueing...' : 'Run Ingestion Now'}
       </button>
       {message && (
         <p className={`text-xs ${state === 'error' ? 'text-amber-400' : 'text-emerald-400'}`}>

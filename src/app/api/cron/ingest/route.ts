@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { runIngestionPipeline } from '@/lib/data/ingest';
+import { triggerIngestionAfterResponse } from '@/lib/data/triggerIngestion';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -21,18 +21,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  try {
-    const result = await runIngestionPipeline();
-    return NextResponse.json({
-      success: true,
-      source: 'vercel-cron',
-      ...result,
-    });
-  } catch (error) {
-    console.error('[Cron Ingest] Pipeline failed:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Cron ingestion failed' },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json(triggerIngestionAfterResponse('cron'), { status: 202 });
 }

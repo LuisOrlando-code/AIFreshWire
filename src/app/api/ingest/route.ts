@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { runIngestionPipeline } from '@/lib/data/ingest';
+import { triggerIngestionAfterResponse } from '@/lib/data/triggerIngestion';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 function isAuthorized(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -21,13 +22,10 @@ async function handleIngest(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const result = await runIngestionPipeline();
-
     return NextResponse.json({
       success: true,
-      message: 'Ingestion pipeline completed',
-      ...result,
-    }, { status: 200 });
+      ...triggerIngestionAfterResponse('api'),
+    }, { status: 202 });
   } catch (error: unknown) {
     console.error('Ingestion endpoint error:', error);
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });

@@ -60,7 +60,6 @@ import { Footer } from "@/components/layout/Footer";
 import { AiStockTicker } from "@/components/market/AiStockTicker";
 
 import { headers } from 'next/headers'
-import Script from 'next/script';
 
 export default async function RootLayout({
   children,
@@ -98,12 +97,11 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <Script
+        <script
           async
           nonce={nonce}
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9712970521775555"
           crossOrigin="anonymous"
-          strategy="afterInteractive"
         />
         <script
           nonce={nonce}
