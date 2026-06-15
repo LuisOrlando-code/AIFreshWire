@@ -7,6 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/client";
 import { mapArticleRow } from "@/lib/data/fetchFromSupabase";
 import { siteMetadata } from "@/lib/seo/siteMetadata";
 import { SocialShareButtons } from "@/components/admin/SocialShareButtons";
+import { InstagramShareKit } from "@/components/admin/InstagramShareKit";
 
 export const metadata: Metadata = {
   title: "Social Queue - AIFreshWire Admin",
@@ -103,6 +104,20 @@ export default async function SocialQueuePage() {
                   facebookSharerUrl={facebookSharerUrl} 
                 />
 
+              </div>
+              <div className="mt-5">
+                <InstagramShareKit
+                  title={article.title}
+                  insight={insightText}
+                  articleUrl={articleUrl}
+                  sourceName={article.sourceName}
+                  publishedAt={article.publishedAt}
+                  category={article.category}
+                  signalScore={article.signalScore}
+                  confidenceScore={article.confidenceScore}
+                  company={article.company}
+                  modelName={article.modelName}
+                />
               </div>
             </div>
           );
